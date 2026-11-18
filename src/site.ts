@@ -1,7 +1,5 @@
 /**
  * Everything about you that is not a project lives here.
- * Entries marked `sample: true` are placeholders: they show a "sample" tag on
- * the site until you replace the value and remove the flag.
  */
 
 export type NetId = 'websites' | 'projects' | 'clubs' | 'photos' | 'contact';
@@ -11,7 +9,6 @@ export interface ContactLink {
   /** What is shown, e.g. the handle or address. */
   value: string;
   url: string;
-  sample?: boolean;
 }
 
 export interface SkillGroup {
@@ -26,11 +23,9 @@ export const site = {
   initials: 'AG',
   /** One plain sentence: what you do. */
   tagline: 'Computer engineering student at Texas A&M. I build software, firmware, and the hardware it runs on.',
-  taglineSample: false,
   /** Two or three sentences for the hero. Say what you make and what you are looking for. */
   intro:
     'I led development on a multiplayer game with a community of more than 1,000, built the typing trainer at typeverbatim.com, and write firmware for robots and an incubator. I am looking for a summer 2027 internship in software, firmware, or embedded systems.',
-  introSample: false,
   /** Shown as the chip marking, like a part number. Keep it short. */
   role: "CPEN TAMU '29",
   location: 'College Station, TX',
@@ -51,7 +46,6 @@ export const site = {
  * (any size, roughly square, face near the middle).
  */
 export const about = {
-  portraitSample: false,
   /** A few short paragraphs in your own voice. */
   paragraphs: [
     'I am a sophomore studying computer engineering at Texas A&M, and I like working where software meets something physical: firmware on an ESP32, a robot I drew in CAD and printed, a board I soldered myself.',
@@ -126,7 +120,7 @@ export const nets: { id: NetId; label: string; short?: string; designator: strin
     id: 'photos',
     label: 'Photos',
     designator: 'D',
-    blurb: 'Photography, shot for fun and for the people I work with.',
+    blurb: 'Moments from hackathons, builds, and events.',
   },
   {
     id: 'contact',

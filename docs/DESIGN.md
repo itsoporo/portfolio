@@ -59,8 +59,6 @@ Borrow these only where they carry real information:
   way to reach you, in a holder with springs and contact plates, wired in
   series so every other cell faces the other way.
 - **Pin-1 dot** on components.
-- **Unpopulated footprint**: a dashed outline with a centre mark, for a part
-  that is not placed yet. Used where a photo or screenshot is still to come.
 
 Section headings are plain words ("Websites", "Projects"), not jokes. The board
 metaphor lives in the visuals and small labels; the copy says what things are.

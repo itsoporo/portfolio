@@ -1,18 +1,26 @@
 ---
-title: GERM, an automated environmental incubator
-summary: An incubator that watches and regulates its own microclimate, with firmware on a Raspberry Pi and an ESP32 and a live telemetry screen.
+title: GERM, an autonomous plant grower
+summary: A cabinet that grows plants by regulating its own light, misting, and temperature. I write the embedded firmware and sensor communication on a 13-person team in Texas A&M's TURTLE robotics program.
 start: 2026-01
 role: Embedded firmware and sensor communication
+cover: ../../assets/covers/germ-poster.png
+coverAlt: The GERM project poster. It covers the problem, the method, and the mechanical, software, electrical, and PCB work, with a CAD model of the cabinet, the electrical schematic, and a screenshot of the control screen.
 parts: [C++, Python, Raspberry Pi, ESP32, I2C, SPI, KiCad]
-# TODO Add next: a photo of the box (set `cover:`), a photo of the board, a clip of the screen running, and what each sensor measures.
 ---
 
-GERM is an automated incubator. Microcontrollers read the sensors inside the box, regulate the
-conditions, and stream what they see to a touchscreen so the microclimate can be watched live.
+GERM stands for Growth Enhancement and Regulation Module. It is an autonomous plant-growing
+cabinet with adjustable lighting, aeroponic misting, and temperature control, built to take the
+overwatering, temperature swings, and poor light out of growing a plant, and to run with very
+little human attention. Microcontrollers read the sensors inside the cabinet, regulate the
+conditions, and stream what they see to a local control screen.
+
+It is a project of TURTLE, the Texas A&M University Robotics Team and Leadership Experience. The
+team is 13 people across mechanical, electrical, software, and PCB design. The poster above is the
+team's summary of the work so far.
 
 ## What I built
 
-- Wrote embedded C++ firmware on Raspberry Pi and ESP32 to monitor and regulate the incubator's
+- Wrote embedded C++ firmware on Raspberry Pi and ESP32 to monitor and regulate the cabinet's
   microclimate.
 - Programmed the I2C and SPI communication between the microcontrollers and the hardware sensors,
   and streamed the readings in real time to a telemetry GUI.

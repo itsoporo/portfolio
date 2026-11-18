@@ -41,7 +41,6 @@ const repoUrl = site.repoUrl;
                   <span class="cell__text">
                     <span class="cell__label">{c.label}</span>
                     <span class="cell__value">{c.value}</span>
-                    {c.sample && <span class="sample-tag">sample</span>}
                   </span>
                   <span class="cell__plus" aria-hidden="true">+</span>
                 </a>
@@ -238,9 +237,6 @@ const repoUrl = site.repoUrl;
   }
   .cell:hover .cell__value {
     text-decoration-color: currentColor;
-  }
-  .cell :global(.sample-tag) {
-    align-self: center;
   }
   /* the dark band every cell has at its positive end */
   .cell__plus {

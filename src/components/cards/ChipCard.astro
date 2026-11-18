@@ -1,7 +1,6 @@
 ---
 /**
- * A website, drawn as an IC package. The cover is the die (an empty die pad
- * until there is a screenshot), and the tech stack
+ * A website, drawn as an IC package. The cover is the die, and the tech stack
  * is the chip's pins: one leg per technology, labelled on the package.
  *
  * `lead` lays the package out wide (cover beside the text, legs along the
@@ -43,17 +42,9 @@ const leftCount = Math.ceil(d.stack.length / 2);
 
   <p class="chip__marking">
     <span class="chip__ref">{designator}</span>
-    {d.sample && <span class="sample-tag">sample</span>}
     <span class="chip__year">{d.year}</span>
   </p>
 
-  {
-    !d.cover && (
-      <div class="chip__die chip__die--empty" aria-hidden="true">
-        <span>Screenshot to come</span>
-      </div>
-    )
-  }
   {
     d.cover && (
       <div class="chip__die">
@@ -152,24 +143,6 @@ const leftCount = Math.ceil(d.stack.length / 2);
     box-shadow:
       0 0 0 1px #000,
       0 0 0 2px var(--component-edge);
-  }
-  /* no screenshot yet: the bare die pad, waiting for its part */
-  .chip__die.chip__die--empty {
-    display: grid;
-    place-items: center;
-    background:
-      linear-gradient(var(--component-edge), var(--component-edge)) center / 22px 1.5px no-repeat,
-      linear-gradient(var(--component-edge), var(--component-edge)) center / 1.5px 22px no-repeat;
-    border: 1.5px dashed var(--component-edge);
-    box-shadow: none;
-  }
-  .chip__die--empty span {
-    margin-top: 4.5rem;
-    font-family: var(--font-silk);
-    font-size: var(--step--2);
-    font-stretch: 87.5%;
-    letter-spacing: 0.04em;
-    color: var(--marking-2);
   }
   .chip__die :global(img) {
     display: block;
@@ -324,6 +297,10 @@ const leftCount = Math.ceil(d.stack.length / 2);
       grid-column: 2;
       align-self: center;
       padding: var(--space-3) var(--chip-pad) var(--space-5);
+    }
+    /* no cover: the text takes the whole package */
+    .chip--lead:not(:has(.chip__die)) .chip__body {
+      grid-column: 1 / -1;
     }
     .chip--lead .chip__title {
       font-size: var(--step-3);

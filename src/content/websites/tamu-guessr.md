@@ -9,10 +9,9 @@ repo: https://github.com/andrewblair390/TAMU-Guessr
 cover: ../../assets/covers/tamu-guessr.jpg
 coverAlt: The About page of TAMU Guessr, describing the game above three cards for the casual round, the challenge round, and the weekly themed game.
 gallery:
-  - src: ../../assets/covers/tamu-guessr-team.jpg
+  - src: ../../photos/howdyhack-2025.jpg
     alt: The three teammates in front of a wall of balloons, each holding a Second Overall certificate and a portable monitor.
 order: 2
-# TODO Add next: a short screen recording of a round, and one decision you made under time pressure.
 ---
 
 Texas A&M covers more than 5,000 acres, and most students only ever see a small part of it. TAMU

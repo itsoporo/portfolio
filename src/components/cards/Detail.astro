@@ -3,10 +3,13 @@
  * The page for one website or project: title, summary, the facts, the cover,
  * then the Markdown body in a reading column. The default slot is the body;
  * the "after" slot sits below it at full width (a project's videos and extra photos).
+ * The cover opens at full size in the photo viewer, which this component owns.
  */
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
+import Lightbox from './Lightbox.astro';
 import Readout from './Readout.astro';
 import type { ImageMetadata } from 'astro';
+import { FULL_WIDTH } from '@/lib/gallery';
 import { href } from '@/lib/paths';
 import { nets } from '@/site';
 
@@ -23,18 +26,22 @@ interface Props {
   designator: string;
   title: string;
   summary: string;
-  sample?: boolean;
   cover?: ImageMetadata;
   coverAlt?: string;
   facts: Fact[];
   links?: { label: string; url: string }[];
 }
 
-const { net, designator, title, summary, sample = false, cover, coverAlt = '', facts, links = [] } = Astro.props;
+const { net, designator, title, summary, cover, coverAlt = '', facts, links = [] } = Astro.props;
 const section = nets.find((n) => n.id === net)!;
 const back = href(`/#${net}`);
 const backLabel = `Back to ${section.label.toLowerCase()}`;
 const shownFacts = facts.filter((fact) => fact.values.length > 0);
+
+// The large version of the cover, for the viewer.
+const fullWidth = cover ? Math.min(cover.width, FULL_WIDTH) : 0;
+const fullHeight = cover ? Math.round((cover.height * fullWidth) / cover.width) : 0;
+const full = cover ? await getImage({ src: cover, width: fullWidth, format: 'webp', quality: 86 }) : undefined;
 ---
 
 <article class="detail">
@@ -47,14 +54,21 @@ const shownFacts = facts.filter((fact) => fact.values.length > 0);
       <header class="detail__head" data-keepout>
         <p class="detail__ref">
           <span class="designator">{designator}</span>
-          {sample && <span class="sample-tag">sample</span>}
         </p>
         <h1 class="detail__title">{title}</h1>
       </header>
 
       {
         cover && (
-          <div class="detail__cover" data-keepout>
+          <a
+            class="detail__cover"
+            href={full!.src}
+            data-keepout
+            data-net-quiet
+            data-lightbox-item
+            data-w={fullWidth}
+            data-h={fullHeight}
+          >
             <Image
               src={cover}
               alt={coverAlt}
@@ -62,7 +76,7 @@ const shownFacts = facts.filter((fact) => fact.values.length > 0);
               sizes="(min-width: 62em) 560px, 92vw"
               loading="eager"
             />
-          </div>
+          </a>
         )
       }
 
@@ -102,6 +116,7 @@ const shownFacts = facts.filter((fact) => fact.values.length > 0);
     </div>
 
     <slot name="after" />
+    <Lightbox />
 
     <p class="detail__back detail__back--end" data-keepout>
       <a href={back} data-net={net}>{backLabel}</a>
@@ -177,7 +192,9 @@ const shownFacts = facts.filter((fact) => fact.values.length > 0);
 
   /* the placed part */
   .detail__cover {
+    display: block;
     overflow: hidden;
+    cursor: zoom-in;
     border: 1px solid var(--component-edge);
     border-radius: 2px;
     background: var(--component);

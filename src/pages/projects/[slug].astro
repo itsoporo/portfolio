@@ -4,7 +4,6 @@ import { render } from 'astro:content';
 import Base from '@/layouts/Base.astro';
 import Detail, { type Fact } from '@/components/cards/Detail.astro';
 import Gallery from '@/components/cards/Gallery.astro';
-import Lightbox from '@/components/cards/Lightbox.astro';
 import Videos from '@/components/cards/Videos.astro';
 import { formatRange } from '@/lib/dates';
 import { getProjects, type Placed } from '@/lib/work';
@@ -36,7 +35,6 @@ const facts: Fact[] = [
     designator={ref}
     title={d.title}
     summary={d.summary}
-    sample={d.sample}
     cover={d.cover}
     coverAlt={d.coverAlt}
     facts={facts}
@@ -62,7 +60,6 @@ const facts: Fact[] = [
           <div data-keepout>
             <Gallery items={d.gallery.map((photo) => ({ src: photo.src, alt: photo.alt }))} rows="short" />
           </div>
-          <Lightbox />
         </section>
       )
     }

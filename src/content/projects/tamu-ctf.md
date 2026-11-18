@@ -8,7 +8,6 @@ parts: [Binary Ninja, x86 assembly, C++, Python, Wireshark, Linux]
 specs:
   - { label: A&M division, value: 4th }
   - { label: Teams, value: 100+ }
-# TODO Add next: a write-up of one challenge from start to flag. That is the most convincing thing you can put on a security project.
 ---
 
 TAMU CTF is Texas A&M's capture-the-flag security competition. My team finished 4th in the Texas

@@ -5,7 +5,8 @@ import Lightbox from '@/components/cards/Lightbox.astro';
 import { getPhotos } from '@/lib/photos';
 
 const photos = getPhotos();
-const samples = photos.filter((p) => p.sample).length;
+// A handful of photos is shown large; a full set packs into rows.
+const rows = photos.length <= 2 ? 'large' : 'tall';
 ---
 
 <section id="photos" class="section" data-section data-net="photos">
@@ -14,14 +15,6 @@ const samples = photos.filter((p) => p.sample).length;
     {
       photos.length > 0 ? (
         <div class="photos">
-          {samples > 0 && (
-            <p class="photos__note" data-keepout>
-              <span class="sample-tag">sample</span>
-              {samples === photos.length
-                ? 'These are generated placeholders. Add your own images to src/photos and delete the sample files.'
-                : 'Some of these are generated placeholders. Delete the sample files in src/photos when you no longer need them.'}
-            </p>
-          )}
           {/* One pad for the whole block: a pad per thumbnail would bury the photos in copper. */}
           <div class="photos__block" data-keepout data-net="photos">
             <i
@@ -34,7 +27,7 @@ const samples = photos.filter((p) => p.sample).length;
             />
             <Gallery
               items={photos.map((p) => ({ src: p.src, alt: p.alt, caption: p.caption, label: p.ref }))}
-              rows="tall"
+              rows={rows}
             />
           </div>
           <Lightbox />
@@ -51,16 +44,6 @@ const samples = photos.filter((p) => p.sample).length;
 <style>
   .photos {
     margin-top: calc(var(--pitch) * 6);
-  }
-  .photos__note {
-    max-width: var(--measure);
-    margin: 0 0 calc(var(--pitch) * 5);
-    font-size: var(--step--1);
-    line-height: 1.5;
-    color: var(--silk-2);
-  }
-  .photos__note .sample-tag {
-    margin-right: var(--space-2);
   }
   .photos__block {
     position: relative;

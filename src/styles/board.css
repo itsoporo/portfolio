@@ -311,19 +311,6 @@ html:not(.js) .led {
   background: color-mix(in srgb, var(--silk) 8%, transparent);
 }
 
-/* ---- Marks sample content so it is never mistaken for real work --------- */
-.sample-tag {
-  display: inline-block;
-  padding: 0.3em 0.55em;
-  font-family: var(--font-silk);
-  font-size: var(--step--2);
-  font-stretch: 87.5%;
-  line-height: 1;
-  color: var(--mask-deep);
-  background: var(--silk);
-  border-radius: 1px;
-}
-
 /* ---- Focus -------------------------------------------------------------- */
 :where(a, button, [tabindex], summary, input, select, textarea):focus-visible {
   outline: 2px solid var(--signal);

@@ -10,8 +10,7 @@ import { href } from '@/lib/paths';
 import art from 'virtual:board-art/lettering';
 
 // site is `as const`; read the optional bits through plain types so that
-// emptying a string or deleting a flag in site.ts never breaks the build.
-const flags: { taglineSample?: boolean; introSample?: boolean } = site;
+// emptying a string in site.ts never breaks the build.
 const resumeUrl: string = site.resumeUrl;
 const location: string = site.location;
 
@@ -112,11 +111,9 @@ const south: Record<number, { id: string; net: string }> = {
         <p class="lcd__cmd" aria-hidden="true"><b>$</b>whoami</p>
         <p class="hero__tagline">
           {site.tagline}
-          {flags.taglineSample && <span class="sample-tag">sample</span>}
         </p>
         <p class="hero__intro">
           {site.intro}
-          {flags.introSample && <span class="sample-tag">sample</span>}
         </p>
       </div>
       <div class="hero__actions" data-keepout="8">
@@ -367,12 +364,6 @@ const south: Record<number, { id: string; net: string }> = {
     margin-top: var(--space-3);
     line-height: 1.55;
     color: var(--text);
-  }
-  .hero__copy :global(.sample-tag) {
-    margin-left: 0.4em;
-    vertical-align: 0.15em;
-    font-weight: 400;
-    letter-spacing: 0;
   }
   .hero__actions {
     display: flex;

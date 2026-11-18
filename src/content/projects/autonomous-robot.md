@@ -8,7 +8,6 @@ parts: [C++, ESP32, SolidWorks, Bambu Studio, PWM motor control, Ultrasonic sens
 specs:
   - { label: Sprint, value: 3 wk }
   - { label: Working robots, value: 3 of 30+ }
-# TODO Add next: a photo of the robot (set `cover:`), a clip of a run, and the CAD render.
 ---
 
 A custom mobile robot taken from CAD drawings to working firmware in a three-week sprint. It was one

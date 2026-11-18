@@ -8,7 +8,6 @@ url: https://typeverbatim.com
 cover: ../../assets/covers/verbatim.jpg
 coverAlt: The Verbatim home page. A headline reads "Type the book, word for word" above a typing box holding the first line of Pride and Prejudice.
 order: 1
-# TODO Add next: a short clip of a typing session, and one thing that was hard to get right.
 ---
 
 Most typing trainers hand you random words. Verbatim hands you a book. You pick a public-domain

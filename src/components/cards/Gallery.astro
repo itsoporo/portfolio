@@ -9,8 +9,12 @@ import { FULL_WIDTH, type GalleryItem } from '@/lib/gallery';
 
 interface Props {
   items: GalleryItem[];
-  /** Target row height. "tall" for the photo section, "short" for a project's extra photos. */
-  rows?: 'tall' | 'short';
+  /**
+   * Target row height. "tall" for the photo section, "short" for a project's
+   * extra photos, "large" when there are only one or two pictures to show
+   * (their captions are then printed under them).
+   */
+  rows?: 'tall' | 'short' | 'large';
 }
 
 const { items, rows = 'tall' } = Astro.props;
@@ -48,6 +52,7 @@ const prepared = await Promise.all(
           />
         </a>
         {item.label && <span class="designator gallery__label">{item.label}</span>}
+        {rows === 'large' && item.caption && <p class="gallery__caption">{item.caption}</p>}
       </li>
     ))
   }
@@ -97,10 +102,26 @@ const prepared = await Promise.all(
     display: block;
     margin-top: 6px;
   }
+  /* with only a picture or two, the caption is printed under it */
+  .gallery__caption {
+    max-width: var(--measure);
+    margin: var(--space-2) 0 0;
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--silk-2);
+    text-wrap: pretty;
+  }
+
+  .gallery--large {
+    --row: 12rem;
+  }
 
   @media (min-width: 40em) {
     .gallery {
       --row: 11rem;
+    }
+    .gallery--large {
+      --row: 18rem;
     }
     .gallery--short {
       --row: 9rem;
@@ -112,6 +133,9 @@ const prepared = await Promise.all(
     }
     .gallery--short {
       --row: 11rem;
+    }
+    .gallery--large {
+      --row: 24rem;
     }
   }
 </style>

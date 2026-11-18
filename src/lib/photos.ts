@@ -8,7 +8,7 @@ import { designator } from './work';
  * src/photos/captions.json is optional. It is keyed by filename:
  *   { "harbour.jpg": { "alt": "Fishing boats at low tide", "caption": "Harbour, early morning" } }
  * `alt` describes the picture for people who cannot see it; `caption` is shown
- * in the viewer. `sample: true` marks a placeholder.
+ * in the viewer.
  */
 
 export interface Photo {
@@ -21,13 +21,11 @@ export interface Photo {
   src: ImageMetadata;
   alt: string;
   caption?: string;
-  sample: boolean;
 }
 
 interface CaptionEntry {
   alt?: string;
   caption?: string;
-  sample?: boolean;
 }
 
 const images = import.meta.glob<{ default: ImageMetadata }>(
@@ -58,7 +56,6 @@ export function getPhotos(): Photo[] {
       // A photo is content, so it always gets a text alternative, even a plain one.
       alt: meta.alt?.trim() || meta.caption?.trim() || `Photo ${i + 1} of ${files.length}`,
       caption: meta.caption?.trim() || undefined,
-      sample: meta.sample === true,
     };
   });
 }

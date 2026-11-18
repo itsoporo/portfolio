@@ -34,8 +34,6 @@ const websites = defineCollection({
       gallery: z.array(z.object({ src: image(), alt: z.string().default('') })).default([]),
       /** Lower numbers appear first. */
       order: z.number().default(100),
-      /** Placeholder entry: shows a "sample" tag. Remove when the content is real. */
-      sample: z.boolean().default(false),
     }),
 });
 
@@ -68,7 +66,6 @@ const projects = defineCollection({
       /** YouTube videos of or about the project. `by` is the channel that made it. */
       videos: z.array(z.object({ title: z.string(), url: z.url(), by: z.string().optional() })).default([]),
       links: z.array(link).default([]),
-      sample: z.boolean().default(false),
     }),
 });
 
@@ -91,7 +88,6 @@ const clubs = defineCollection({
     /** Concrete things you did or shipped. Lead with a verb. */
     highlights: z.array(z.string()).default([]),
     link: z.url().optional(),
-    sample: z.boolean().default(false),
   }),
 });
 

@@ -7,8 +7,8 @@
  * On a computer a card is horizontal: the photo on the left, the display on
  * the right. On a phone the photo sits above the display.
  *
- * A project with no cover yet shows an unpopulated footprint where the photo
- * will go. A `featured` project gets a larger title and its videos listed.
+ * The picture keeps its own shape. A project without one is just the display,
+ * at full width. A `featured` project gets a larger title and its videos listed.
  */
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
@@ -34,7 +34,7 @@ const videos = d.videos.slice(0, SHOWN);
 const moreVideos = d.videos.length - videos.length;
 ---
 
-<article class:list={['module', 'silk-box', { 'module--big': big }]} data-keepout data-net="projects">
+<article class:list={['module', 'silk-box', { 'module--big': big, 'module--bare': !d.cover }]} data-keepout data-net="projects">
   <i
     class="pad pad--tall module__pad"
     data-pad={`card.projects.${n}`}
@@ -45,32 +45,16 @@ const moreVideos = d.videos.length - videos.length;
 
   <p class="module__ref">
     <span class="designator">{designator}</span>
-    {d.sample && <span class="sample-tag">sample</span>}
     <span class="designator module__year">{formatRange(d.start, d.end)}</span>
   </p>
 
-  <div class="module__media">
-    {
-      d.cover ? (
-        <div class="module__photo">
-          <Image
-            src={d.cover}
-            alt={d.coverAlt}
-            widths={[400, 640, 960, 1280]}
-            sizes={
-              big
-                ? '(min-width: 56em) 400px, 90vw'
-                : '(min-width: 56em) 400px, 90vw'
-            }
-          />
-        </div>
-      ) : (
-        <div class="module__photo module__photo--empty" aria-hidden="true">
-          <span class="designator">Photo to come</span>
-        </div>
-      )
-    }
-  </div>
+  {
+    d.cover && (
+      <div class="module__photo">
+        <Image src={d.cover} alt={d.coverAlt} widths={[400, 640, 960, 1280]} sizes="(min-width: 56em) 400px, 90vw" />
+      </div>
+    )
+  }
 
   <div class="module__text lcd">
     <p class="lcd__cmd" aria-hidden="true"><b>$</b>cat {entry.id}.md</p>
@@ -188,26 +172,8 @@ const moreVideos = d.videos.length - videos.length;
     margin-left: auto;
   }
 
-  /* An unpopulated footprint: the outline of a part that has not been placed yet. */
-  .module__photo.module__photo--empty {
-    display: grid;
-    place-items: center;
-    border: 1.5px dashed var(--silk-3);
-    aspect-ratio: 4 / 3;
-    border-radius: 2px;
-    background:
-      linear-gradient(var(--silk-3), var(--silk-3)) center / 22px 1.5px no-repeat,
-      linear-gradient(var(--silk-3), var(--silk-3)) center / 1.5px 22px no-repeat;
-    box-shadow: none;
-  }
-  .module__photo--empty .designator {
-    margin-top: 4.5rem;
-    color: var(--silk-3);
-  }
-
   /* the placed part */
   .module__photo {
-    aspect-ratio: 4 / 3;
     overflow: hidden;
     border: 1px solid var(--component-edge);
     border-radius: 2px;
@@ -217,8 +183,7 @@ const moreVideos = d.videos.length - videos.length;
   .module__photo :global(img) {
     display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: auto;
   }
 
   /* everything there is to read, on the module's display module */
@@ -229,6 +194,9 @@ const moreVideos = d.videos.length - videos.length;
     min-width: 0;
     margin-top: var(--space-4);
     padding: var(--space-3) var(--space-3) var(--space-4);
+  }
+  .module--bare .module__text {
+    margin-top: 0;
   }
   .module__title {
     margin: 0;
@@ -317,9 +285,25 @@ const moreVideos = d.videos.length - videos.length;
   .module__specs dd {
     line-height: 1.5;
   }
+  /* phones: one number per line, its label beside it */
   @media (max-width: 30em) {
-    .module__specs dd {
-      font-size: var(--step-0);
+    .module__specs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .module__specs div {
+      flex-direction: row-reverse;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-3);
+      padding-right: 0;
+    }
+    .module__specs div + div {
+      padding-left: 0;
+      border-left: 0;
+      border-top: 1.5px solid var(--silk-3);
+    }
+    .module__specs dt {
+      text-align: right;
     }
   }
 
@@ -458,7 +442,8 @@ const moreVideos = d.videos.length - videos.length;
       align-items: start;
     }
     .module__ref,
-    .module__videos {
+    .module__videos,
+    .module--bare .module__text {
       grid-column: 1 / -1;
     }
     .module__text {

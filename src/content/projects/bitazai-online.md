@@ -5,6 +5,8 @@ start: 2023-05
 end: 2025-08
 role: Lead developer
 featured: true
+cover: ../../assets/covers/bitazai-online.jpg
+coverAlt: Bitazai Online artwork. A Roblox character in a blue coat holds a glowing orange sword, beside two swords standing in tall grass, with the game's logo in the corner.
 parts: [Lua, Roblox Studio, Multiplayer networking, AI state machines, Server optimization, Team leadership]
 specs:
   - { label: Community, value: '1,000+' }
@@ -31,7 +33,6 @@ videos:
     url: https://www.youtube.com/watch?v=AhgG2G_UQ70
 links:
   - { label: Bitazai on X, url: 'https://x.com/lsbitazai' }
-# TODO Add next: your own screenshots and gameplay clips (set `cover:` and `gallery:`), the game's Roblox page, and a diagram of the enemy state machine.
 ---
 
 I built Bitazai Online with a couple of friends, and it grew much faster than we expected. It is a

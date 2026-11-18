@@ -4,7 +4,6 @@ import { render } from 'astro:content';
 import Base from '@/layouts/Base.astro';
 import Detail, { type Fact } from '@/components/cards/Detail.astro';
 import Gallery from '@/components/cards/Gallery.astro';
-import Lightbox from '@/components/cards/Lightbox.astro';
 import { getWebsites, type Placed } from '@/lib/work';
 
 export const getStaticPaths = (async () => {
@@ -37,7 +36,6 @@ const links = [
     designator={ref}
     title={d.title}
     summary={d.summary}
-    sample={d.sample}
     cover={d.cover}
     coverAlt={d.coverAlt}
     facts={facts}
@@ -51,9 +49,8 @@ const links = [
             Pictures
           </h2>
           <div data-keepout>
-            <Gallery items={d.gallery.map((photo) => ({ src: photo.src, alt: photo.alt }))} rows="tall" />
+            <Gallery items={d.gallery.map((photo) => ({ src: photo.src, alt: photo.alt }))} rows={d.gallery.length <= 2 ? 'large' : 'tall'} />
           </div>
-          <Lightbox />
         </section>
       )
     }
