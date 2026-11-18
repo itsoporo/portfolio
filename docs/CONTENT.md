@@ -17,8 +17,12 @@ result that is not true.
   two to four fit best. Add `copy: true` to an entry to give it a button that
   copies its `value` (the email address has one).
 - `about`: the paragraphs, the facts table, and the skill groups in the About
-  section. The portrait is `src/assets/portrait.jpg`: replace the file to
+  section. The portrait is `src/assets/portrait.jpg` (it needs a backdrop
+  lighter than your hair, or the two merge on the pane display): replace the file to
   change it (roughly square, face near the middle).
+- `about.credentials`: certifications and honours, in the order shown. Give
+  each its official name. To show a certificate, put the scan in
+  `src/assets/honors/` and name the file in `image`.
 - `nets`: the section titles and blurbs. Keep the `id`s.
 
 ## Websites: `src/content/websites/`
@@ -87,6 +91,37 @@ Why you made it, how it is put together, what you would change.
 - `cover` is optional. The picture keeps its own shape on the card, and on the
   project's page it opens at full size when clicked. A project without one
   shows just its display.
+
+## CAD and 3D prints: `src/content/cad/`
+
+Parts you designed and printed. They are shown as a row of small cards at the
+end of the Projects section and have no page of their own.
+
+```md
+---
+title: Cable comb
+summary: A clip that keeps eight sleeved cables in a flat row.
+order: 4
+images:
+  - src: ../../assets/cad/cable-comb.jpg
+    alt: A black clip holding eight red cables side by side.
+    focus: 50% 30%
+  - src: ../../assets/cad/cable-comb-cad.png
+    alt: The CAD model of the clip.
+video:
+  src: /media/cable-comb.mp4
+  poster: ../../assets/cad/cable-comb-clip.jpg
+  alt: A clip of the comb being snapped onto the cables.
+---
+```
+
+- `order` sets the sequence, lowest first.
+- The first image is the picture on the card; the rest become small tiles on
+  its corner. Every picture opens full size. The card crops to 4:3, and `focus`
+  says which part of a tall or wide picture to keep.
+- `video` is optional. The file goes in `public/media/` as an H.264 MP4 with no
+  sound, and `poster` is the still shown before it plays. With a clip, the clip
+  is the picture on the card.
 
 ## Work and clubs: `src/content/clubs/`
 

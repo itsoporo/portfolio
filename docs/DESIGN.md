@@ -102,11 +102,22 @@ It starts at 10 x 10, where every tile, axle, servo and lead is plain to see,
 and re-divides as it is scrolled into view (20, 50, 100). This is the one place
 on the page where scrolling changes what something looks like.
 
-The pointer is wind. Sweeping across the display drags the air with it, as fast
-as the pointer moves; the gust drifts on, spreads and dies, and every pane it
-passes is pushed round and shakes back on its own spring. A click or tap is a
-puff. It replaced a magnifier, which read as a software effect, not as
-something happening to the hardware.
+The pointer is wind, and only its speed counts, never its position. A moving
+pointer sets a wide body of air going; the air carries on across the display
+after the pointer stops, spreads, and dies over a second or two. Panes are
+pushed by the air passing over them, in bands that travel downwind like wind
+over a wheat field, and each shakes back on its own spring. A slow pointer does
+nothing. A click or tap is a puff.
+
+Two earlier versions were rejected, and both are worth remembering. A
+magnifier read as a software effect, not as something happening to the
+hardware. A first wind that moved only the panes near the pointer left a
+visible disc under the cursor, which made it look tied to where the pointer
+was. Nothing about the effect should let you find the cursor by looking at the
+panes.
+
+The photo needs a backdrop lighter than the hair. A dark background and dark
+hair turn the same panes edge-on and the head loses its outline.
 
 It has to move like hardware, which means never in unison. It runs a self-test
 on power-up (checkerboards, then stripes), the driver addresses panes in an

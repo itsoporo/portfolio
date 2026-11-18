@@ -15,9 +15,11 @@ interface Props {
    * (their captions are then printed under them).
    */
   rows?: 'tall' | 'short' | 'large';
+  /** Pictures in the same group are looked through together in the viewer. */
+  group?: string;
 }
 
-const { items, rows = 'tall' } = Astro.props;
+const { items, rows = 'tall', group = 'gallery' } = Astro.props;
 
 const prepared = await Promise.all(
   items.map(async (item) => {
@@ -38,6 +40,7 @@ const prepared = await Promise.all(
           class="gallery__link"
           href={item.full.src}
           data-lightbox-item
+          data-lightbox-group={group}
           data-w={item.width}
           data-h={item.height}
           data-caption={item.caption}

@@ -3,7 +3,7 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 /**
- * Three collections, one folder each under src/content/.
+ * Four collections, one folder each under src/content/.
  * Add an entry by adding a Markdown file; the filename becomes the URL slug.
  * Photos are not a collection: drop image files into src/photos/ (see README).
  */
@@ -91,4 +91,34 @@ const clubs = defineCollection({
   }),
 });
 
-export const collections = { websites, projects, clubs };
+/**
+ * Parts designed in CAD and printed. They are shown as a row of small cards at
+ * the end of the Projects section and have no page of their own.
+ */
+const cad = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/cad' }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      /** One or two plain sentences: what it is and what it is for. */
+      summary: z.string(),
+      /** Lower numbers appear first. */
+      order: z.number().default(100),
+      /**
+       * Photos and CAD views. The first is the picture on the card unless there
+       * is a clip. `focus` is the part of a tall or wide picture to keep when
+       * the card crops it, as a CSS position such as "50% 30%".
+       */
+      images: z.array(z.object({ src: image(), alt: z.string(), focus: z.string().optional() })).min(1),
+      /**
+       * A short clip of it in use. `src` is a file in public/, e.g.
+       * "/media/part.mp4" (H.264 MP4, no sound). `poster` is the still shown
+       * before it plays. With a clip, the clip is the picture on the card.
+       */
+      video: z
+        .object({ src: z.string().startsWith('/'), poster: image(), alt: z.string(), focus: z.string().optional() })
+        .optional(),
+    }),
+});
+
+export const collections = { websites, projects, clubs, cad };

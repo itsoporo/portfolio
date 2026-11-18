@@ -19,6 +19,19 @@ export interface SkillGroup {
   skills: string[];
 }
 
+export interface Credential {
+  /** The certification or honour, as it is officially called. */
+  name: string;
+  /** Who awarded it. */
+  issuer?: string;
+  /** e.g. "Spring 2026". Leave out if it has no date worth showing. */
+  when?: string;
+  kind: 'certification' | 'honor';
+  /** A scan of the certificate: a file name in src/assets/honors/. Shown as a thumbnail that opens full size. */
+  image?: string;
+  imageAlt?: string;
+}
+
 export const site = {
   name: 'Axel Garcia',
   /** Short form etched on the chip and used as the logo. */
@@ -59,7 +72,6 @@ export const about = {
     { label: 'School', value: 'Texas A&M University' },
     { label: 'Degree', value: 'B.S. Computer Engineering, May 2029' },
     { label: 'GPA', value: "3.8 / 4.0, Dean's Honor Roll" },
-    { label: 'Certified', value: 'SolidWorks Associate (CSWA)' },
     { label: 'Speaks', value: 'English and Spanish' },
     { label: 'Based in', value: 'College Station, TX' },
   ],
@@ -83,6 +95,7 @@ export const about = {
         'Raspberry Pi',
         'SolidWorks',
         'Fusion 360',
+        'Revit',
         'Bambu Studio',
         'Oscilloscopes',
         'Multimeters',
@@ -90,6 +103,22 @@ export const about = {
       ],
     },
   ] satisfies SkillGroup[],
+  /** Certifications and honours, in the order they are shown. Only ones you hold. */
+  credentials: [
+    { name: 'Certified SolidWorks Associate (CSWA)', issuer: 'Dassault Systèmes', kind: 'certification' },
+    { name: 'Autodesk Certified User: Fusion 360', issuer: 'Autodesk', kind: 'certification' },
+    { name: 'Autodesk Certified User: Revit', issuer: 'Autodesk', kind: 'certification' },
+    { name: 'Accounting Foundations Certification', kind: 'certification' },
+    {
+      name: "Dean's Honor Roll",
+      issuer: 'Texas A&M College of Engineering',
+      when: 'Spring 2026',
+      kind: 'honor',
+      image: 'deans-honor-roll-spring-2026.png',
+      imageAlt:
+        "The Dean's Honor Roll certificate from the College of Engineering at Texas A&M University, recognizing Axel Garcia for outstanding academic achievement in the Spring 2026 semester.",
+    },
+  ] satisfies Credential[],
 } as const;
 
 /**

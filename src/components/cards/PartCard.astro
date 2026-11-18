@@ -1,0 +1,259 @@
+---
+/**
+ * A part designed in CAD and printed, drawn as a small footprint: the picture,
+ * any further views as small tiles over its corner, and a short note on a display.
+ * Every picture opens in the viewer; a part's pictures are one group there. A
+ * part with a clip shows the clip's still with a play mark, and the clip plays
+ * in the viewer.
+ */
+import { Image, getImage } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import type { ImageMetadata } from 'astro';
+import { FULL_WIDTH } from '@/lib/gallery';
+import { href } from '@/lib/paths';
+
+interface Props {
+  entry: CollectionEntry<'cad'>;
+  /** Reference designator, e.g. "MP1". */
+  designator: string;
+}
+
+const { entry, designator } = Astro.props;
+const d = entry.data;
+const group = `cad-${entry.id}`;
+
+/** The large version of a picture, for the viewer. */
+const large = async (src: ImageMetadata) => {
+  const width = Math.min(src.width, FULL_WIDTH);
+  const image = await getImage({ src, width, format: 'webp', quality: 84 });
+  return { url: image.src, width, height: Math.round((src.height * width) / src.width) };
+};
+
+const views = await Promise.all(d.images.map(async (image) => ({ ...image, full: await large(image.src) })));
+const poster = d.video ? await getImage({ src: d.video.poster, width: d.video.poster.width, format: 'webp', quality: 84 }) : undefined;
+// With a clip, the clip is the main picture and every view is a thumbnail.
+const main = d.video ? undefined : views[0]!;
+const thumbs = d.video ? views : views.slice(1);
+---
+
+<article class="part silk-box" data-keepout data-net="projects">
+  <p class="part__ref">
+    <span class="designator">{designator}</span>
+    {d.video && <span class="designator">clip</span>}
+  </p>
+
+  <div class="part__media">
+    {
+      d.video && poster && (
+        <a
+          class="part__main"
+          href={href(d.video.src)}
+          data-lightbox-item="video"
+          data-lightbox-group={group}
+          data-poster={poster.src}
+          data-alt={d.video.alt}
+          data-caption={d.title}
+          data-label={designator}
+        >
+          <Image
+            src={d.video.poster}
+            alt={d.video.alt}
+            widths={[320, 480]}
+            sizes="(min-width: 62em) 380px, (min-width: 40em) 45vw, 90vw"
+            style={d.video.focus ? `object-position: ${d.video.focus}` : undefined}
+          />
+          <span class="part__play" aria-hidden="true" />
+        </a>
+      )
+    }
+    {
+      main && (
+        <a
+          class="part__main"
+          href={main.full.url}
+          data-lightbox-item
+          data-lightbox-group={group}
+          data-w={main.full.width}
+          data-h={main.full.height}
+          data-caption={d.title}
+          data-label={designator}
+        >
+          <Image
+            src={main.src}
+            alt={main.alt}
+            widths={[400, 640, 960]}
+            sizes="(min-width: 62em) 380px, (min-width: 40em) 45vw, 90vw"
+            style={main.focus ? `object-position: ${main.focus}` : undefined}
+          />
+        </a>
+      )
+    }
+    {
+      thumbs.length > 0 && (
+        <ul class="part__more" aria-label="More views">
+          {thumbs.map((view) => (
+            <li>
+              <a
+                href={view.full.url}
+                data-lightbox-item
+                data-lightbox-group={group}
+                data-w={view.full.width}
+                data-h={view.full.height}
+                data-caption={d.title}
+                data-label={designator}
+              >
+                <Image src={view.src} alt={view.alt} width={160} height={160} fit="cover" position={'centre'} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+
+  <div class="part__text lcd">
+    <p class="lcd__cmd" aria-hidden="true"><b>$</b>cat cad/{entry.id}.txt</p>
+    <h4 class="part__title">{d.title}</h4>
+    <p class="part__summary">{d.summary}</p>
+  </div>
+
+</article>
+
+<style>
+  .part {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: var(--space-3);
+    transition: border-color 0.18s var(--ease);
+  }
+  .part:hover,
+  .part:focus-within {
+    border-color: var(--silk-2);
+  }
+  .part__ref {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: calc(var(--pitch) * 2);
+    margin: 0 0 var(--space-2);
+    line-height: 1;
+  }
+  .part__ref .designator {
+    font-size: var(--step--1);
+  }
+
+  /* the placed part: one shape for every card, so a row of them lines up */
+  .part__main {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border: 1px solid var(--component-edge);
+    border-radius: 2px;
+    background: var(--component);
+    box-shadow: 0 12px 22px -12px rgb(0 0 0 / 0.7);
+    cursor: zoom-in;
+  }
+  .part__main :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: filter 0.18s var(--ease);
+  }
+  .part__main:hover :global(img) {
+    filter: brightness(1.08) contrast(1.03);
+  }
+  /* a clip: a play mark in a gold ring */
+  .part__play {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .part__play::before {
+    content: '';
+    grid-area: 1 / 1;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: rgb(8 9 10 / 0.72);
+    box-shadow:
+      0 0 0 2px var(--gold),
+      0 6px 16px rgb(0 0 0 / 0.6);
+  }
+  .part__play::after {
+    content: '';
+    grid-area: 1 / 1;
+    width: 0;
+    height: 0;
+    margin-left: 5px;
+    border-block: 0.62rem solid transparent;
+    border-left: 1rem solid var(--gold-hi);
+  }
+
+  .part__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+  }
+  .part__title {
+    margin: 0;
+    font: 700 var(--step-1) / 1.2 var(--font-sans);
+    color: var(--amber);
+    text-wrap: balance;
+  }
+  .part__summary {
+    margin: var(--space-2) 0 0;
+    line-height: 1.5;
+    color: var(--text);
+    text-wrap: pretty;
+  }
+
+  /* further views, as small tiles laid over the corner of the picture */
+  .part__media {
+    position: relative;
+  }
+  .part__more {
+    position: absolute;
+    left: var(--space-2);
+    bottom: var(--space-2);
+    display: flex;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .part__more a {
+    display: block;
+    width: 3.75rem;
+    height: 3.75rem;
+    overflow: hidden;
+    border: 1.5px solid var(--silk);
+    border-radius: 2px;
+    background: var(--component);
+    box-shadow: 0 4px 10px rgb(0 0 0 / 0.6);
+    cursor: zoom-in;
+  }
+  .part__more :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .part__more a:hover {
+    border-color: var(--signal);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .part,
+    .part__main :global(img) {
+      transition: none;
+    }
+  }
+</style>

@@ -47,9 +47,10 @@ npm run dev        # http://localhost:4321
 
 ```
 src/site.ts               name, contact links, about text and skills, the five nets
-src/content/              websites, projects, work and clubs (Markdown)
+src/content/              websites, projects, CAD parts, work and clubs (Markdown)
 src/photos/               photos and their captions
-src/assets/               the portrait and the project pictures
+src/assets/               the portrait, project pictures, CAD pictures, certificates
+public/media/             video clips
 src/styles/               colours, type, spacing, and the shared board parts
 src/components/           the shell (nav, hero, about, footer), the cards, the sections
 src/board/                the routing engine

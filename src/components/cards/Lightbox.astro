@@ -1,7 +1,11 @@
 ---
 /**
  * The photo viewer. One per page; it upgrades every link marked
- * `data-lightbox-item` (see <Gallery>). Native <dialog>, so Esc closes it and
+ * `data-lightbox-item` (see <Gallery>). Links that share a
+ * `data-lightbox-group` are looked through together, so a set of pictures in
+ * one place does not run on into the next. `data-lightbox-item="video"` marks
+ * a link to a clip, which plays in the viewer instead (`data-poster` is its
+ * still, `data-alt` its description). Native <dialog>, so Esc closes it and
  * focus is trapped by the browser. Arrow keys move between images, and focus
  * goes back to the thumbnail of the image that was showing.
  * Without JavaScript the thumbnails stay plain links to the large image.
@@ -11,6 +15,7 @@
 <dialog class="lightbox" data-lightbox aria-label="Image viewer">
   <div class="lightbox__stage" data-lightbox-stage>
     <img class="lightbox__img" data-lightbox-img alt="" decoding="async" />
+    <video class="lightbox__video" data-lightbox-video controls playsinline muted loop preload="none" hidden></video>
   </div>
   <div class="lightbox__bar">
     <p class="lightbox__count" aria-live="polite">
@@ -28,67 +33,93 @@
 
 <script>
   const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox]');
-  const items = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-lightbox-item]'));
+  const all = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-lightbox-item]'));
 
-  if (dialog && items.length > 0 && typeof dialog.showModal === 'function') {
+  if (dialog && all.length > 0 && typeof dialog.showModal === 'function') {
     const stage = dialog.querySelector<HTMLElement>('[data-lightbox-stage]')!;
     const img = dialog.querySelector<HTMLImageElement>('[data-lightbox-img]')!;
+    const video = dialog.querySelector<HTMLVideoElement>('[data-lightbox-video]')!;
     const label = dialog.querySelector<HTMLElement>('[data-lightbox-label]')!;
     const count = dialog.querySelector<HTMLElement>('[data-lightbox-count]')!;
     const caption = dialog.querySelector<HTMLElement>('[data-lightbox-caption]')!;
     const prev = dialog.querySelector<HTMLButtonElement>('[data-lightbox-prev]')!;
     const next = dialog.querySelector<HTMLButtonElement>('[data-lightbox-next]')!;
     const close = dialog.querySelector<HTMLButtonElement>('[data-lightbox-close]')!;
+    /** The set being looked through: the links that share the opened one's group. */
+    let items: HTMLAnchorElement[] = all;
     let index = 0;
+
+    const isVideo = (a: HTMLAnchorElement) => a.dataset.lightboxItem === 'video';
 
     const preload = (i: number) => {
       const a = items[(i + items.length) % items.length];
-      if (a) new Image().src = a.href;
+      if (a && !isVideo(a)) new Image().src = a.href;
     };
 
     const show = (i: number) => {
       index = (i + items.length) % items.length;
       const a = items[index]!;
       const src = a.href;
-      img.classList.remove('is-ready');
-      img.width = Number(a.dataset.w) || 0;
-      img.height = Number(a.dataset.h) || 0;
-      img.alt = a.querySelector('img')?.alt ?? '';
-      img.src = src;
-      const ready = () => {
-        if (img.src === src) img.classList.add('is-ready');
-      };
-      if (img.complete) ready();
-      else img.addEventListener('load', ready, { once: true });
+      const alt = a.dataset.alt ?? a.querySelector('img')?.alt ?? '';
+
+      video.pause();
+      if (isVideo(a)) {
+        img.hidden = true;
+        img.removeAttribute('src');
+        video.hidden = false;
+        video.poster = a.dataset.poster ?? '';
+        video.setAttribute('aria-label', alt);
+        video.src = src;
+        video.play().catch(() => {
+          /* autoplay refused: the controls are there */
+        });
+      } else {
+        video.hidden = true;
+        video.removeAttribute('src');
+        video.load();
+        img.hidden = false;
+        img.classList.remove('is-ready');
+        img.width = Number(a.dataset.w) || 0;
+        img.height = Number(a.dataset.h) || 0;
+        img.alt = alt;
+        img.src = src;
+        const ready = () => {
+          if (img.src === src) img.classList.add('is-ready');
+        };
+        if (img.complete) ready();
+        else img.addEventListener('load', ready, { once: true });
+      }
 
       label.textContent = a.dataset.label ?? '';
       label.hidden = !a.dataset.label;
       count.textContent = items.length > 1 ? `${index + 1} of ${items.length}` : '';
       caption.textContent = a.dataset.caption ?? '';
+      prev.hidden = next.hidden = items.length < 2;
       if (items.length > 1) {
         preload(index + 1);
         preload(index - 1);
       }
     };
 
-    prev.hidden = next.hidden = items.length < 2;
-
-    items.forEach((a, i) => {
+    for (const a of all) {
       a.addEventListener('click', (event) => {
         // let people open the image in a new tab the usual way
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        show(i);
+        const group = a.dataset.lightboxGroup ?? '';
+        items = all.filter((other) => (other.dataset.lightboxGroup ?? '') === group);
+        show(items.indexOf(a));
         dialog.showModal();
         close.focus();
       });
-    });
+    }
 
     prev.addEventListener('click', () => show(index - 1));
     next.addEventListener('click', () => show(index + 1));
     close.addEventListener('click', () => dialog.close());
 
     dialog.addEventListener('keydown', (event) => {
+      if (items.length < 2) return;
       if (event.key === 'ArrowLeft') {
         event.preventDefault();
         show(index - 1);
@@ -98,13 +129,14 @@
       }
     });
 
-    // a click on the dark surround closes it; a click on the image does not
+    // a click on the dark surround closes it; a click on the picture does not
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog || event.target === stage) dialog.close();
     });
 
-    // hand focus back to the thumbnail of whatever was showing last
+    // stop a clip that is playing, and hand focus back to the thumbnail of whatever was showing last
     dialog.addEventListener('close', () => {
+      video.pause();
       items[index]?.focus({ preventScroll: false });
     });
   }
@@ -160,6 +192,15 @@
     box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.8);
     opacity: 0;
     transition: opacity 0.16s var(--ease);
+  }
+  .lightbox__video {
+    display: block;
+    max-width: calc(100vw - var(--space-3) * 2);
+    max-height: calc(100vh - var(--bar) - var(--space-3) * 2);
+    max-height: calc(100dvh - var(--bar) - var(--space-3) * 2);
+    border-radius: 2px;
+    background: #000;
+    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.8);
   }
   .lightbox__img.is-ready {
     opacity: 1;

@@ -1,9 +1,16 @@
 ---
+import { getCollection } from 'astro:content';
 import SectionHeading from '@/components/shell/SectionHeading.astro';
 import ModuleCard from '@/components/cards/ModuleCard.astro';
+import PartCard from '@/components/cards/PartCard.astro';
 import { getProjects } from '@/lib/work';
 
 const projects = await getProjects();
+// Parts designed in CAD and printed: a row of small cards after the timeline.
+const parts = (await getCollection('cad')).sort(
+  (a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title),
+);
+const partRange = parts.length === 1 ? 'MP1' : `MP1 to MP${parts.length}`;
 ---
 
 <section id="projects" class="section" data-section data-net="projects">
@@ -22,6 +29,39 @@ const projects = await getProjects();
         </p>
       )
     }
+
+    {
+      parts.length > 0 && (
+        <div class="bench" id="cad">
+          <header class="bench__head" data-keepout>
+            <div class="bench__row">
+              <h3 class="bench__title">CAD and 3D prints</h3>
+              <span class="designator">
+                <span aria-hidden="true">{partRange}</span>
+                <span class="visually-hidden">
+                  {parts.length} {parts.length === 1 ? 'part' : 'parts'}
+                </span>
+              </span>
+            </div>
+            <p class="bench__blurb">Parts I designed and printed because I needed them.</p>
+          </header>
+          {/* One pad for the whole row, as the photos have: a pad per part would crowd them. */}
+          <div class="parts" data-net="projects">
+            <i
+              class="pad pad--tall parts__pad"
+              data-pad={`card.projects.${projects.length + 1}`}
+              data-net="projects"
+              data-dir="n"
+              data-link="sec.projects.out"
+              aria-hidden="true"
+            />
+            {parts.map((entry, i) => (
+              <PartCard entry={entry} designator={`MP${i + 1}`} />
+            ))}
+          </div>
+        </div>
+      )
+    }
   </div>
 </section>
 
@@ -36,5 +76,52 @@ const projects = await getProjects();
   .empty {
     margin: var(--space-5) 0 0;
     color: var(--silk-2);
+  }
+
+  /* ---- The bench: printed parts, three to a row ---- */
+  .bench {
+    margin-top: calc(var(--pitch) * 10);
+    scroll-margin-top: 5rem;
+  }
+  .bench__head {
+    width: fit-content;
+    max-width: 100%;
+  }
+  .bench__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-3);
+  }
+  .bench__title {
+    margin: 0;
+    font-size: var(--step-3);
+    line-height: 1;
+  }
+  .bench__blurb {
+    margin: var(--space-2) 0 0;
+    color: var(--silk-2);
+  }
+  .parts {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--pitch) * 3);
+    margin-top: calc(var(--pitch) * 6);
+  }
+  .parts__pad {
+    position: absolute;
+    top: -7px;
+    left: calc(var(--pitch) * 4);
+  }
+  @media (min-width: 40em) {
+    .parts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 62em) {
+    .parts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 </style>

@@ -7,7 +7,7 @@ traces between them for whatever viewport the visitor has.
 ```
 src/
   site.ts               who you are, contact links, about text and skills, the five nets
-  content.config.ts     schemas for websites / projects / clubs
+  content.config.ts     schemas for websites / projects / clubs / cad
   content/              one Markdown file per project
   photos/               drop images here; they appear in the Photos section
   styles/tokens.css     colours, type, spacing; the four soldermask themes
@@ -184,9 +184,10 @@ Both live beside the component that owns them and neither touches the engine.
   scan order plus its own lag, and makes a few chatter or respond late. Cells
   of 14px or more are drawn with their full mechanism (`drawPane`), smaller
   ones as one rectangle per tile (`drawFine`). The pointer is wind: `stepAir()`
-  keeps a coarse grid of wind velocities that the pointer drags along at its
-  own speed and that then drifts, spreads and dies down, and each pane's aim is
-  pushed by the wind over it. The grid starts at 10 x 10 with a self-test and
+  keeps a coarse grid of wind velocities. A moving pointer gradually brings a
+  wide patch of that air up to its own speed; the air then drifts along with
+  itself, spreads and dies down. Each pane's aim is pushed by the wind over it,
+  modulated by a wave that travels downwind, so the push arrives in bands. The grid starts at 10 x 10 with a self-test and
   re-divides (20, 50, 100) as the display scrolls up the viewport; it only ever
   gets finer.
 

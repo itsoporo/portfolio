@@ -1,7 +1,6 @@
 ---
 import SectionHeading from '@/components/shell/SectionHeading.astro';
 import Gallery from '@/components/cards/Gallery.astro';
-import Lightbox from '@/components/cards/Lightbox.astro';
 import { getPhotos } from '@/lib/photos';
 
 const photos = getPhotos();
@@ -28,9 +27,9 @@ const rows = photos.length <= 2 ? 'large' : 'tall';
             <Gallery
               items={photos.map((p) => ({ src: p.src, alt: p.alt, caption: p.caption, label: p.ref }))}
               rows={rows}
+              group="photos"
             />
           </div>
-          <Lightbox />
         </div>
       ) : (
         <p class="empty" data-keepout>

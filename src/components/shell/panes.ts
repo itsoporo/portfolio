@@ -24,11 +24,15 @@
  * and re-divides into finer grids as the visitor scrolls it up the screen,
  * ending at the full 100 x 100.
  *
- * The pointer is wind. Moving it across the panel drags the air along with it,
- * as fast as the pointer is going; the gust carries on a little way after the
- * pointer stops, spreads, and dies down. Every pane it passes over is pushed
- * round on its axle and shakes back to its place on its own spring, so a sweep
- * leaves a wake through the picture. A click or a tap is a puff.
+ * The pointer is wind, and what counts is how fast it moves, never where it
+ * is. A moving pointer sets a wide body of air going at its own speed. The air
+ * keeps going after the pointer has stopped: it drifts on across the panel,
+ * spreads out, and dies down over a second or two. Panes do not follow the
+ * pointer; they are pushed by the air passing over them, in bands that travel
+ * downwind the way wind shows on a field of wheat, and each one shakes back to
+ * its place on its own spring. It is half a fluid simulation and half a trick:
+ * the air really is carried along and spread, the bands are drawn on top.
+ * A click or a tap is a puff.
  *
  * Nothing here is needed to see the picture: with reduced motion the finished
  * grid is drawn once, and without JavaScript the page shows the photo itself.
@@ -65,21 +69,27 @@ const OFF = -0.88;
  * neighbouring panes move together.
  */
 const AIR = 28;
-/** How wide the pointer's push is, as a fraction of the panel (a standard deviation). */
-const GUST = 0.085;
+/** How wide a body of air the pointer moves, as a fraction of the panel (a standard deviation). */
+const GUST = 0.2;
+/** How quickly that air picks up the pointer's speed, per second. Low, so a twitch of the hand does nothing. */
+const GRIP = 11;
 /** Fastest wind the pointer can raise, in panel widths per second. */
 const GALE = 7;
 /** How much of its own speed the air drifts on at. */
-const CARRY = 0.5;
+const CARRY = 0.85;
 /** How quickly a gust spreads out and how quickly it dies, per second. */
-const SPREAD = 5;
-const CALM = 1.6;
-/** Wind below this is still air. */
+const SPREAD = 7;
+const CALM = 0.95;
+/** Wind below this is still air, and wind below BREEZE does not move a pane. */
 const STILL = 0.012;
+const BREEZE = 0.12;
 /** How far a pane is pushed round by a wind of one panel width per second. */
-const PUSH = 0.34;
-/** How hard the same wind makes it flutter. */
-const FLUTTER = 0.09;
+const PUSH = 0.55;
+/** The bands that travel downwind: how many air cells apart, and how fast they pass (radians per second). */
+const BAND = 0.85;
+const BAND_RATE = 6.5;
+/** How hard the same wind makes a single pane flutter out of step with its neighbours. */
+const FLUTTER = 0.035;
 /** A pane is at rest below these. */
 const REST_ANGLE = 0.006;
 const REST_SPEED = 0.03;
@@ -499,11 +509,13 @@ export function initPanes(canvas: HTMLCanvasElement, readout: HTMLElement | null
         pointerVY *= GALE / v;
       }
       if (v > STILL) {
-        // along the whole stroke, so a fast sweep does not skip over panes
-        const strokes = Math.min(5, 1 + Math.floor(Math.hypot(pointerX - lastX, pointerY - lastY) / (GUST * size)));
+        // The air picks the speed up gradually, along the whole stroke, so no
+        // patch of it ever simply copies the pointer.
+        const strokes = Math.min(4, 1 + Math.floor(Math.hypot(pointerX - lastX, pointerY - lastY) / (GUST * size)));
+        const share = Math.min(0.5, dt * GRIP) / strokes;
         for (let s = 1; s <= strokes; s++) {
           const t = s / strokes;
-          blow(lastX + (pointerX - lastX) * t, lastY + (pointerY - lastY) * t, pointerVX, pointerVY, 0.5);
+          blow(lastX + (pointerX - lastX) * t, lastY + (pointerY - lastY) * t, pointerVX, pointerVY, share);
         }
       } else {
         pointerVX = 0;
@@ -585,13 +597,17 @@ export function initPanes(canvas: HTMLCanvasElement, readout: HTMLElement | null
         const ay = (((i / n) | 0) + 0.5) * toAir - 0.5;
         const wx = sample(windX, ax, ay);
         const wy = sample(windY, ax, ay);
-        const strength = Math.abs(wx) + Math.abs(wy);
-        if (strength > STILL) {
-          // A tile on an upright axle is turned by wind across it. Wind along
-          // the axle catches it less squarely, and any wind makes it flutter
-          // at its own rate.
+        const strength = Math.hypot(wx, wy);
+        if (strength > BREEZE) {
+          // How far down the wind this pane is. Bands of harder and softer
+          // air run along that line, so the push arrives in waves that travel
+          // downwind, turning panes one way as a band passes and the other
+          // way behind it. On top of that each pane flutters a little.
+          const along = (ax * wx + ay * wy) / strength;
+          const wave = Math.sin(along * BAND - seconds * BAND_RATE);
           const ph = phase[i]!;
-          const push = (wx + wy * 0.6) * PUSH + strength * FLUTTER * Math.sin(ph + seconds * (13 + ph * 2.4));
+          const force = strength - BREEZE;
+          const push = force * PUSH * (0.3 + 0.95 * wave) + force * FLUTTER * Math.sin(ph + seconds * (13 + ph * 2.4));
           aim -= push * sail[i]!;
           if (aim < -1.3) aim = -1.3;
           else if (aim > 1.3) aim = 1.3;

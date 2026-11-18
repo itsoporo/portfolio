@@ -8,17 +8,30 @@
  * value per pane while the site builds (build/art.mjs), so the browser never
  * downloads the photo unless JavaScript is off.
  */
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import pane from 'virtual:board-art/portrait';
 import portrait from '@/assets/portrait.jpg';
 import Readout from '@/components/cards/Readout.astro';
-import { about, site } from '@/site';
+import { about, site, type Credential } from '@/site';
 
 const PANES = pane.size;
 const WIRES = 4;
 const panes = pane.data;
 
 const alt = `Portrait of ${site.name}, drawn by a grid of rotating panes.`;
+
+// Certificates are files in src/assets/honors/, named in site.ts.
+const scans = import.meta.glob<{ default: ImageMetadata }>('/src/assets/honors/*.{png,jpg,jpeg,webp}', { eager: true });
+const list: readonly Credential[] = about.credentials;
+const credentials = await Promise.all(
+  list.map(async (item) => {
+    const scan = item.image ? scans[`/src/assets/honors/${item.image}`]?.default : undefined;
+    if (item.image && !scan) throw new Error(`site.ts names src/assets/honors/${item.image}, which does not exist.`);
+    const full = scan ? await getImage({ src: scan, width: Math.min(scan.width, 1600), format: 'webp', quality: 88 }) : undefined;
+    return { ...item, scan, full };
+  }),
+);
 ---
 
 <section class="about section" id="about" aria-labelledby="about-title">
@@ -93,6 +106,48 @@ const alt = `Portrait of ${site.name}, drawn by a grid of rotating panes.`;
       </div>
       </div>
     </div>
+
+    {
+      credentials.length > 0 && (
+        <div class="about__creds">
+          <h3 class="about__subtitle" data-keepout>
+            Certifications and honors
+          </h3>
+          <div class="creds-panel lcd" data-keepout>
+            <p class="lcd__cmd" aria-hidden="true">
+              <b>$</b>ls certs/
+            </p>
+            <ul class="creds">
+              {credentials.map((item) => (
+                <li class:list={['cred', { 'cred--scan': item.scan }]}>
+                  <span class="cred__kind">{item.kind === 'honor' ? 'Honor' : 'Cert'}</span>
+                  <span class="cred__text">
+                    <strong class="cred__name">{item.name}</strong>
+                    {(item.issuer || item.when) && (
+                      <span class="cred__from">{[item.issuer, item.when].filter(Boolean).join(', ')}</span>
+                    )}
+                  </span>
+                  {item.scan && item.full && (
+                    <a
+                      class="cred__scan"
+                      href={item.full.src}
+                      data-lightbox-item
+                      data-lightbox-group="certs"
+                      data-w={Math.min(item.scan.width, 1600)}
+                      data-h={Math.round((item.scan.height * Math.min(item.scan.width, 1600)) / item.scan.width)}
+                      data-caption={[item.name, item.when].filter(Boolean).join(', ')}
+                    >
+                      <Image src={item.scan} alt={item.imageAlt ?? `${item.name} certificate`} width={120} densities={[1, 2]} />
+                      <span class="cred__view">View</span>
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )
+    }
   </div>
 </section>
 
@@ -271,6 +326,87 @@ const alt = `Portrait of ${site.name}, drawn by a grid of rotating panes.`;
     color: var(--silk);
   }
 
+  /* ---- Certifications and honours ---- */
+  .creds-panel {
+    margin-top: var(--space-4);
+  }
+  .creds {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: 0 var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1.5px solid var(--silk-3);
+  }
+  .cred {
+    display: grid;
+    grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-3);
+    align-items: center;
+    min-height: 3.6rem;
+    padding-block: 0.6rem;
+    border-bottom: 1.5px solid var(--silk-3);
+  }
+  .cred__kind {
+    font-size: var(--step--2);
+    color: var(--silk-2);
+  }
+  .cred__text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .cred__name {
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--silk);
+  }
+  .cred__from {
+    font-size: var(--step--1);
+    line-height: 1.35;
+    color: var(--silk-2);
+  }
+  /* the certificate itself: a sheet of paper you can pick up and read */
+  .cred__scan {
+    position: relative;
+    z-index: 4; /* above the display's pixel grid, which would grey the paper */
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    padding: 2px;
+    color: var(--silk-2);
+    text-decoration: none;
+    cursor: zoom-in;
+  }
+  .cred__scan :global(img) {
+    display: block;
+    width: 2.6rem;
+    height: auto;
+    border-radius: 1px;
+    box-shadow:
+      0 0 0 1px #000,
+      0 3px 8px rgb(0 0 0 / 0.7);
+    transition: transform 0.18s var(--ease);
+  }
+  .cred__scan:hover :global(img) {
+    transform: translateY(-2px) rotate(-1.5deg);
+  }
+  .cred__view {
+    font-size: 0.6875rem;
+    line-height: 1;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .cred__scan:hover .cred__view {
+    color: var(--amber);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cred__scan :global(img) {
+      transition: none;
+    }
+  }
   @media (min-width: 900px) {
     .ds1__wires {
       display: flex;
@@ -284,7 +420,8 @@ const alt = `Portrait of ${site.name}, drawn by a grid of rotating panes.`;
       grid-row: 1;
       justify-self: end;
     }
-    .about__skills {
+    .about__skills,
+    .about__creds {
       grid-column: 1 / -1;
     }
   }

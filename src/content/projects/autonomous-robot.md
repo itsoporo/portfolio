@@ -4,6 +4,11 @@ summary: A mobile robot designed, printed, wired, and programmed in three weeks.
 start: 2025-09
 end: 2025-11
 role: Mechanical design and firmware
+cover: ../../assets/covers/robot.jpg
+coverAlt: The robot on a table. A printed chassis with large wheels, an ultrasonic sensor at the front, a nest of jumper wires over the motor driver, and an infrared remote beside it.
+gallery:
+  - src: ../../assets/covers/robot-full.jpg
+    alt: The whole robot from above, sitting on a round table in the sun.
 parts: [C++, ESP32, SolidWorks, Bambu Studio, PWM motor control, Ultrasonic sensing]
 specs:
   - { label: Sprint, value: 3 wk }

@@ -44,8 +44,8 @@ const PAD = 16;
  * One byte of brightness per pane, row by row, base64 encoded. Crop to the
  * most interesting square, stretch the contrast to the full range, lift the
  * midtones a little (gold panes on a dark board read darker than a photo on a
- * screen), then darken towards the edges so the background falls away and the
- * face carries the picture.
+ * screen), then darken towards the corners so the face carries the picture.
+ * The photo should have a backdrop lighter than the hair, or the two merge.
  */
 async function portrait(root) {
   const pixels = await sharp(resolve(root, PORTRAIT))
@@ -59,7 +59,7 @@ async function portrait(root) {
   for (let y = 0; y < PANES; y++) {
     for (let x = 0; x < PANES; x++) {
       const d = Math.hypot((x + 0.5) / PANES - 0.5, (y + 0.5) / PANES - 0.47) / 0.5;
-      const fall = d < 0.62 ? 1 : Math.max(0.16, 1 - (d - 0.62) * 1.9);
+      const fall = d < 0.74 ? 1 : Math.max(0.2, 1 - (d - 0.74) * 1.9);
       lit[y * PANES + x] = Math.round(pixels[y * PANES + x] * fall);
     }
   }
