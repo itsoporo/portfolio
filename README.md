@@ -192,26 +192,30 @@ content is real.
 
 ## Deploy
 
-There are two ways set up. Use one.
+The site is hosted on Cloudflare. The repository is connected to Cloudflare
+Workers Builds, so every push to `main` is built and published, and pushes to
+other branches get a preview. The build settings in the Cloudflare dashboard
+(Workers & Pages, portfolio, Settings, Build) are:
 
-**Cloudflare.** The project has the Cloudflare adapter and a `wrangler.jsonc`.
+| setting                              | value                         |
+| ------------------------------------ | ----------------------------- |
+| Build command                        | `npm run build`               |
+| Deploy command                       | `npx wrangler deploy`         |
+| Non-production branch deploy command | `npx wrangler versions upload` |
+| Production branch                    | `main`                        |
+
+To publish from your own computer instead:
 
 ```sh
 npm run deploy     # builds, then publishes with wrangler
 ```
 
-The first time, wrangler asks you to log in. `npm run preview` builds and runs
-the site locally the way Cloudflare will serve it.
+`npm run preview` builds and runs the site locally the way Cloudflare will
+serve it.
 
-**GitHub Pages.** `.github/workflows/deploy.yml` type-checks, runs the tests,
-builds, and publishes `dist/client` on every push to `main`. One-time setup: in
-the repository on GitHub, open **Settings → Pages** and set **Source** to
-**GitHub Actions**.
-
-A project site is served from a sub-path (`https://<user>.github.io/<repo>/`).
-The workflow passes the address to the build as `SITE_URL` and `BASE_PATH`, and
-`astro.config.mjs` reads them. For this to keep working, every internal link
-and every file from `public/` must go through `href()` from `src/lib/paths.ts`:
+Internal links and files from `public/` go through `href()` from
+`src/lib/paths.ts`, so the site also works if it is ever served under a
+sub-path (set `BASE_PATH` when building):
 
 ```astro
 ---
@@ -220,23 +224,12 @@ import { href } from '@/lib/paths';
 <a href={href('/#projects')}>Projects</a>
 ```
 
-To try a sub-path build locally:
-
-```sh
-SITE_URL=https://example.github.io BASE_PATH=/portfolio npm run build
-```
-
 ### Custom domain
 
-1. In **Settings → Pages**, enter the domain under **Custom domain**.
-2. At your DNS provider, add a `CNAME` record pointing the domain (for example
-   `www.example.com`) to `<user>.github.io`. For an apex domain
-   (`example.com`), add the `A` records GitHub lists on that settings page.
-3. Wait for the certificate, then tick **Enforce HTTPS**.
-
-No code changes are needed. The workflow asks GitHub for the site's address on
-each run, so once the domain is set the site is built for `/` instead of the
-sub-path.
+In the Cloudflare dashboard, open the portfolio Worker, go to **Settings →
+Domains & Routes**, and add the domain. If the domain is already on Cloudflare
+the DNS record is created for you. Then set `SITE_URL` to the new address as a
+build variable, so the sitemap and share links use it.
 
 ## Where things are
 

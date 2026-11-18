@@ -11,6 +11,11 @@
   --nav-pitch: 104px; /* width of one pin in the nav's pin header */
   --switch-w: 176px; /* width of the soldermask switch: four 44px touch targets on a phone */
 }
+@media (max-width: 24em) {
+  :root {
+    --switch-w: 160px; /* 40px targets on the narrowest phones, to leave room for the name */
+  }
+}
 @media (min-width: 800px) {
   :root {
     --nav-h: 60px;

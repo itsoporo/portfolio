@@ -5,8 +5,9 @@ import sitemap from '@astrojs/sitemap';
 import cloudflare from '@astrojs/cloudflare';
 import boardArt from './build/art.mjs';
 
-// SITE_URL and BASE_PATH are set by the deploy workflow. Locally the site runs at "/".
-// For a GitHub Pages project site: SITE_URL=https://<user>.github.io BASE_PATH=/portfolio
+// SITE_URL is the public address (used for the sitemap and share links); set it
+// as a build variable where the site is built. BASE_PATH is only needed if the
+// site is served under a sub-path. Locally the site runs at "/".
 // ASTRO_OUT_DIR / ASTRO_CACHE_DIR let parallel builds avoid stepping on each other.
 const site = process.env.SITE_URL ?? 'http://localhost:4321';
 const base = process.env.BASE_PATH ?? '/';

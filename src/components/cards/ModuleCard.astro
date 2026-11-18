@@ -4,8 +4,11 @@
  * with mounting holes in the corners, and the photo as the placed part.
  * Specs are a small readout; parts are a bill-of-materials list.
  *
+ * On a computer a card is horizontal: the photo on the left, the display on
+ * the right. On a phone the photo sits above the display.
+ *
  * A project with no cover yet shows an unpopulated footprint where the photo
- * will go. A `featured` project gets a full-width card with its videos listed.
+ * will go. A `featured` project gets a larger title and its videos listed.
  */
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
@@ -56,8 +59,8 @@ const moreVideos = d.videos.length - videos.length;
             widths={[400, 640, 960, 1280]}
             sizes={
               big
-                ? '(min-width: 60em) 560px, 90vw'
-                : '(min-width: 68em) 340px, (min-width: 44em) 45vw, 90vw'
+                ? '(min-width: 56em) 400px, 90vw'
+                : '(min-width: 56em) 400px, 90vw'
             }
           />
         </div>
@@ -431,7 +434,7 @@ const moreVideos = d.videos.length - videos.length;
     text-decoration-color: var(--silk);
   }
 
-  /* ---- A featured project: full width, photo beside the text ----------- */
+  /* ---- A featured project: a larger title and summary ------------------- */
   .module--big {
     grid-column: 1 / -1;
   }
@@ -444,19 +447,41 @@ const moreVideos = d.videos.length - videos.length;
     line-height: 1.4;
     max-width: 46ch;
   }
-  @media (min-width: 60em) {
-    .module--big {
+  /* ---- On a computer: the photo beside the display, one project per row --
+     Inside the display, the write-up is on the left and the "built with" list
+     on the right, so a card is wide and short instead of tall and narrow. */
+  @media (min-width: 56em) {
+    .module {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.7fr);
       column-gap: var(--space-5);
       align-items: start;
     }
-    .module--big .module__ref,
-    .module--big .module__videos {
+    .module__ref,
+    .module__videos {
       grid-column: 1 / -1;
     }
-    .module--big .module__text {
+    .module__text {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      column-gap: var(--space-5);
+      align-content: start;
+      align-self: stretch;
       margin-top: 0;
+      padding: var(--space-4);
+    }
+    .module__text > :global(*) {
+      grid-column: 1;
+    }
+    .module__text > :global(.lcd__cmd) {
+      grid-column: 1 / -1;
+    }
+    .module__text > .module__bom {
+      grid-column: 2;
+      grid-row: 2 / span 5;
+      margin-top: 0;
+      padding-left: var(--space-4);
+      border-left: 1.5px solid var(--silk-3);
     }
   }
 </style>

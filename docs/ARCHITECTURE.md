@@ -200,11 +200,12 @@ All of these respect `prefers-reduced-motion` by showing their finished state.
 
 ## Deploy
 
-The project has the Cloudflare adapter (`@astrojs/cloudflare`) and a
-`wrangler.jsonc`. `npm run deploy` builds and publishes to Cloudflare. The
-build writes the static site to `dist/client`.
+Hosted on Cloudflare. The project has the Cloudflare adapter
+(`@astrojs/cloudflare`) and a `wrangler.jsonc`; the repository is connected to
+Cloudflare Workers Builds, which runs `npm run build` and then
+`npx wrangler deploy` on every push to `main`. The build writes the static
+site to `dist/client`. `npm run deploy` does the same from a local machine.
 
-`.github/workflows/deploy.yml` can also publish `dist/client` to GitHub Pages on
-push to `main`. It sets `SITE_URL` and `BASE_PATH`; all internal links go
-through `href()` in `src/lib/paths.ts` so the site works under a sub-path. Use
-one of the two, not both.
+`astro.config.mjs` reads `SITE_URL` and `BASE_PATH` from the environment; all
+internal links go through `href()` in `src/lib/paths.ts` so the site also
+works under a sub-path.

@@ -77,7 +77,8 @@ metaphor lives in the visuals and small labels; the copy says what things are.
   (its LED lights and its displays print their text), scroll the portrait into
   focus, switch mask colour.
 - No all-caps eyebrow labels, no "→" on links, no dot-separated meta strings.
-- No gradient text, except the gold copper fill on the hero name.
+- No gradient text, except the gold copper fill on the name: large in the hero,
+  and small beside the chip in the nav, where it is the link home.
 
 ## The name and the portrait
 
@@ -143,6 +144,13 @@ Website cards stay as black packages with pale laser marking. Inside a panel
 the silkscreen tokens are re-pointed at the screen's colours and the type scale
 steps down a little, so any component placed in one adapts without changes of
 its own.
+
+## Cards on a computer
+
+Project cards are horizontal on a computer: the photo on the left, the display
+on the right, one project per row, with the write-up and the "built with" list
+side by side inside the display. Three narrow columns of tall cards read badly
+at desktop widths. On a phone the photo sits above the display.
 
 ## Soldermask themes
 

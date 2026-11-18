@@ -15,6 +15,7 @@ import MaskSwitch from './MaskSwitch.astro';
   <div class="nav__inner">
     <a class="nav__logo" href={href('/')} aria-label={`${site.name}, home`}>
       <span class="logo-chip" aria-hidden="true"><span>{site.initials}</span></span>
+      <span class="nav__name" aria-hidden="true">{site.name}</span>
     </a>
     <nav class="nav__pins" aria-label="Sections">
       <ul class="pinrow">
@@ -116,18 +117,66 @@ import MaskSwitch from './MaskSwitch.astro';
   .nav__logo {
     grid-area: logo;
     justify-self: start;
-    display: grid;
-    place-items: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
     min-height: 44px;
     padding-inline: 5px; /* room for the legs */
     text-decoration: none;
+  }
+  /* The name beside the chip, cut into the board like the one in the hero:
+     exposed copper with the scorched edge of the mask around it. */
+  .nav__name {
+    font-size: 1.125rem;
+    font-weight: 800;
+    font-stretch: 125%;
+    letter-spacing: -0.015em;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--gold);
+  }
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .nav__name {
+      color: transparent;
+      background: linear-gradient(176deg, var(--gold-lo) -10%, var(--gold) 30%, var(--gold) 58%, var(--gold-hi) 110%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      filter: drop-shadow(0 1px 0 var(--mask-deep)) drop-shadow(0 -1px 0 var(--mask-deep))
+        drop-shadow(1px 0 0 var(--mask-deep)) drop-shadow(-1px 0 0 var(--mask-deep));
+    }
+    .nav__logo:hover .nav__name {
+      background: linear-gradient(176deg, var(--gold) -10%, var(--gold-hi) 45%, #fff6d4 110%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+  }
+  /* the narrowest phones: a smaller name, so it still fits beside the switch */
+  @media (max-width: 24em) {
+    .nav__logo {
+      gap: 0.5rem;
+    }
+    .nav__name {
+      font-size: 0.9375rem;
+      font-stretch: 108%;
+    }
+  }
+  @media (max-width: 21em) {
+    .logo-chip {
+      display: none; /* the name alone still links home */
+    }
+  }
+  /* between these widths the pin header needs the room */
+  @media (min-width: 800px) and (max-width: 1023.98px) {
+    .nav__name {
+      display: none;
+    }
   }
   .logo-chip {
     position: relative;
     display: grid;
     place-items: center;
-    min-width: 42px;
-    height: 28px;
+    min-width: 46px;
+    height: 30px;
     padding-inline: 8px;
     color: var(--marking);
     background: linear-gradient(150deg, var(--component-hi), var(--component) 60%);
