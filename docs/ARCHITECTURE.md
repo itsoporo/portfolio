@@ -183,11 +183,13 @@ Both live beside the component that owns them and neither touches the engine.
   panes through `address()`, which gives each one a delay from the driver's
   scan order plus its own lag, and makes a few chatter or respond late. Cells
   of 14px or more are drawn with their full mechanism (`drawPane`), smaller
-  ones as one rectangle per tile (`drawFine`). The pointer is wind: `stepAir()`
-  keeps a coarse grid of wind velocities. A moving pointer gradually brings a
-  wide patch of that air up to its own speed; the air then drifts along with
-  itself, spreads and dies down. Each pane's aim is pushed by the wind over it,
-  modulated by a wave that travels downwind, so the push arrives in bands. The grid starts at 10 x 10 with a self-test and
+  ones as one rectangle per tile (`drawFine`). The pointer is a nozzle over a
+  small fluid simulation (`stepAir()`, a 40 x 40 grid of velocity and fluid
+  amount): a moving pointer emits fluid travelling in its direction at about
+  twice its speed; each step the flow carries itself along, a pressure solve
+  keeps it from piling up (which makes it roll), and it carries the fluid,
+  which thins out. Each cell remembers the most fluid that has just passed
+  (`soaked`), and a pane under it is turned towards its opposite. The grid starts at 10 x 10 with a self-test and
   re-divides (20, 50, 100) as the display scrolls up the viewport; it only ever
   gets finer.
 

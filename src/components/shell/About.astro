@@ -82,7 +82,7 @@ const credentials = await Promise.all(
           <span class="designator ds1__readout" data-panes-readout>{PANES} × {PANES}</span>
         </span>
         A mechanical mirror: 10,000 gold panes, each turned on its axle by its own motor. It sharpens as you
-        scroll. Sweep across it and the panes catch the wind.
+        scroll. Flick the pointer across it and a stream shoots off the way you were going.
       </figcaption>
     </figure>
 
@@ -251,7 +251,7 @@ const credentials = await Promise.all(
     border-radius: 2px;
   }
   .ds1__panes {
-    touch-action: pan-y; /* a sideways swipe is wind; an up or down drag still scrolls the page */
+    touch-action: pan-y; /* a sideways swipe lets out a stream; an up or down drag still scrolls the page */
   }
   .ds1__panes,
   .ds1 :global(.ds1__photo) {

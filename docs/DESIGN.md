@@ -102,19 +102,20 @@ It starts at 10 x 10, where every tile, axle, servo and lead is plain to see,
 and re-divides as it is scrolled into view (20, 50, 100). This is the one place
 on the page where scrolling changes what something looks like.
 
-The pointer is wind, and only its speed counts, never its position. A moving
-pointer sets a wide body of air going; the air carries on across the display
-after the pointer stops, spreads, and dies over a second or two. Panes are
-pushed by the air passing over them, in bands that travel downwind like wind
-over a wheat field, and each shakes back on its own spring. A slow pointer does
-nothing. A click or tap is a puff.
+The pointer is a nozzle. While it moves it lets out a stream, and the stream
+leaves in the direction the pointer was going, faster than the pointer, so it
+shoots on ahead and keeps going after the hand stops. It rolls up, spreads and
+runs off the display. Panes are flipped towards their opposite by the stream
+washing over them, and a short wake shows where it has been. A slow pointer
+lets nothing out. A click or tap is a splash.
 
-Two earlier versions were rejected, and both are worth remembering. A
+Three earlier versions were rejected, and the reasons are the brief. A
 magnifier read as a software effect, not as something happening to the
-hardware. A first wind that moved only the panes near the pointer left a
-visible disc under the cursor, which made it look tied to where the pointer
-was. Nothing about the effect should let you find the cursor by looking at the
-panes.
+hardware. A wind that moved the panes near the pointer left a visible disc
+under the cursor. A wider, slower wind still read as "my hand passing through
+it". What was wanted is the feel of a fluid toy, where the water you let out
+has its own momentum: the disturbance must leave the cursor and travel on its
+own, in the direction of the last movement.
 
 The photo needs a backdrop lighter than the hair. A dark background and dark
 hair turn the same panes edge-on and the head loses its outline.
