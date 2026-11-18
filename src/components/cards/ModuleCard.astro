@@ -9,6 +9,8 @@
  *
  * The picture keeps its own shape. A project without one is just the display,
  * at full width. A `featured` project gets a larger title and its videos listed.
+ * With both a picture and videos, the videos sit under the picture so the two
+ * columns come out about the same height.
  */
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
@@ -32,9 +34,11 @@ const big = d.featured;
 const SHOWN = 3;
 const videos = d.videos.slice(0, SHOWN);
 const moreVideos = d.videos.length - videos.length;
+/** A media column: the picture with its videos under it. */
+const side = !!d.cover && videos.length > 0;
 ---
 
-<article class:list={['module', 'silk-box', { 'module--big': big, 'module--bare': !d.cover }]} data-keepout data-net="projects">
+<article class:list={['module', 'silk-box', { 'module--big': big, 'module--bare': !d.cover, 'module--side': side }]} data-keepout data-net="projects">
   <i
     class="pad pad--tall module__pad"
     data-pad={`card.projects.${n}`}
@@ -467,6 +471,54 @@ const moreVideos = d.videos.length - videos.length;
       margin-top: 0;
       padding-left: var(--space-4);
       border-left: 1.5px solid var(--silk-3);
+    }
+
+    /* A picture and videos: the picture is larger and the videos stack under
+       it, beside a display that runs the full height of both. */
+    .module--side {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+      grid-template-rows: auto auto 1fr;
+    }
+    .module--side .module__photo {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    .module--side .module__videos {
+      grid-column: 1;
+      grid-row: 3;
+      align-self: start;
+      margin-top: var(--space-4);
+      padding-top: 0;
+      border-top: 0;
+    }
+    .module--side .module__videos ul {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+    }
+    .module--side .module__videos li a {
+      padding: var(--space-2) var(--space-3);
+    }
+    .module--side .module__more {
+      margin-top: var(--space-2);
+    }
+    .module--side .module__text {
+      grid-column: 2;
+      grid-row: 2 / span 2;
+      display: flex;
+    }
+    /* the display is narrower here, so the parts list goes under the write-up */
+    .module--side .module__text > .module__bom {
+      margin-top: var(--space-4);
+      padding: var(--space-3) 0 0;
+      border-left: 0;
+      border-top: 1.5px solid var(--silk-3);
+    }
+    .module--side .module__bom ol {
+      columns: 2;
+      column-gap: var(--space-5);
+    }
+    .module--side .module__bom li {
+      break-inside: avoid;
     }
   }
 </style>

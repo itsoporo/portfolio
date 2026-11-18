@@ -98,8 +98,13 @@ as the pads, so it belongs to the board instead of sitting on it like a photo.
 
 It starts at 10 x 10, where every tile, axle, servo and lead is plain to see,
 and re-divides as it is scrolled into view (20, 50, 100). This is the one place
-on the page where scrolling changes what something looks like. Pointing at it,
-or tapping it, brings up a magnifier that shows the mechanism at any size.
+on the page where scrolling changes what something looks like.
+
+The pointer is wind. Sweeping across the display drags the air with it, as fast
+as the pointer moves; the gust drifts on, spreads and dies, and every pane it
+passes is pushed round and shakes back on its own spring. A click or tap is a
+puff. It replaced a magnifier, which read as a software effect, not as
+something happening to the hardware.
 
 It has to move like hardware, which means never in unison. It runs a self-test
 on power-up (checkerboards, then stripes), the driver addresses panes in an

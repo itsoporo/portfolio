@@ -22,9 +22,13 @@
  *
  * It starts coarse (10 x 10), where each pane and its motor are plain to see,
  * and re-divides into finer grids as the visitor scrolls it up the screen,
- * ending at the full 100 x 100. Pointing at it (or tapping it) brings up a
- * magnifier that shows the mechanism at any size, and the panes under the
- * pointer turn away.
+ * ending at the full 100 x 100.
+ *
+ * The pointer is wind. Moving it across the panel drags the air along with it,
+ * as fast as the pointer is going; the gust carries on a little way after the
+ * pointer stops, spreads, and dies down. Every pane it passes over is pushed
+ * round on its axle and shakes back to its place on its own spring, so a sweep
+ * leaves a wake through the picture. A click or a tap is a puff.
  *
  * Nothing here is needed to see the picture: with reduced motion the finished
  * grid is drawn once, and without JavaScript the page shows the photo itself.
@@ -54,8 +58,28 @@ const PARKED = -0.72;
 /** The two ends of travel, used by the test patterns and by chatter. */
 const ON = 0.9;
 const OFF = -0.88;
-/** Reach of the pointer on large panes, in CSS px. */
-const REACH = 64;
+
+/**
+ * The air over the panel: a coarse grid of wind velocities, in panel widths
+ * per second. It is far coarser than the panes, which is what makes
+ * neighbouring panes move together.
+ */
+const AIR = 28;
+/** How wide the pointer's push is, as a fraction of the panel (a standard deviation). */
+const GUST = 0.085;
+/** Fastest wind the pointer can raise, in panel widths per second. */
+const GALE = 7;
+/** How much of its own speed the air drifts on at. */
+const CARRY = 0.5;
+/** How quickly a gust spreads out and how quickly it dies, per second. */
+const SPREAD = 5;
+const CALM = 1.6;
+/** Wind below this is still air. */
+const STILL = 0.012;
+/** How far a pane is pushed round by a wind of one panel width per second. */
+const PUSH = 0.34;
+/** How hard the same wind makes it flutter. */
+const FLUTTER = 0.09;
 /** A pane is at rest below these. */
 const REST_ANGLE = 0.006;
 const REST_SPEED = 0.03;
@@ -64,10 +88,6 @@ const REST_SPEED = 0.03;
 const DETAIL = 14;
 /** Below DETAIL, cells at least this big still get an axle and a motor. */
 const MEDIUM = 7;
-/** The magnifier: radius in CSS px, and the size it draws each pane at. */
-const LOUPE_R = 80;
-const LOUPE_CELL = 30;
-
 const CAVITY = '#050606';
 const AXLE = '#8b9199';
 const BRASS = '#b08a3c';
@@ -170,6 +190,17 @@ export function initPanes(canvas: HTMLCanvasElement, readout: HTMLElement | null
   /** each pane's own spring and friction */
   let stiff: Float32Array = new Float32Array(n * n).fill(300);
   let damp: Float32Array = new Float32Array(n * n).fill(14);
+  /** how much wind each pane catches, and where it is in its own flutter */
+  let sail: Float32Array = new Float32Array(n * n).fill(1);
+  let phase: Float32Array = new Float32Array(n * n);
+
+  // ---- the air ----
+  let windX: Float32Array = new Float32Array(AIR * AIR);
+  let windY: Float32Array = new Float32Array(AIR * AIR);
+  let nextX: Float32Array = new Float32Array(AIR * AIR);
+  let nextY: Float32Array = new Float32Array(AIR * AIR);
+  /** strongest wind anywhere on the panel after the last step; 0 when the air is still */
+  let blowing = 0;
 
   let size = 0; // CSS px, square
   let dpr = 1;
@@ -185,9 +216,11 @@ export function initPanes(canvas: HTMLCanvasElement, readout: HTMLElement | null
   let pointerX = -1;
   let pointerY = -1;
   let pointerOn = false;
-  /** a finger covers what it points at, so the magnifier is drawn above it */
-  let pointerTouch = false;
-  let touchTimer = 0;
+  /** where the pointer was at the last step, and how fast it is going (panel widths per second) */
+  let lastX = -1;
+  let lastY = -1;
+  let pointerVX = 0;
+  let pointerVY = 0;
   const timers = new Set<number>();
 
   const buckets: number[][] = Array.from({ length: SHADES + 1 }, () => []);
@@ -381,54 +414,6 @@ export function initPanes(canvas: HTMLCanvasElement, readout: HTMLElement | null
     }
   };
 
-  /** A magnifier at the pointer: the panes under it, drawn large with their mechanism. */
-  const drawLoupe = (cell: number): void => {
-    const r = Math.min(LOUPE_R, size / 2 - 4);
-    let lx = pointerX;
-    let ly = pointerTouch ? pointerY - r - 28 : pointerY;
-    lx = Math.min(size - r - 3, Math.max(r + 3, lx));
-    ly = Math.min(size - r - 3, Math.max(r + 3, ly));
-    const zoom = LOUPE_CELL / cell;
-    const reach = Math.ceil(r / LOUPE_CELL) + 1;
-    const ci = Math.floor(pointerX / cell);
-    const cj = Math.floor(pointerY / cell);
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(lx, ly, r, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.fillStyle = CAVITY;
-    ctx.fillRect(lx - r, ly - r, r * 2, r * 2);
-    for (let j = cj - reach; j <= cj + reach; j++) {
-      if (j < 0 || j >= n) continue;
-      for (let i = ci - reach; i <= ci + reach; i++) {
-        if (i < 0 || i >= n) continue;
-        const x = lx + (i * cell - pointerX) * zoom;
-        const y = ly + (j * cell - pointerY) * zoom;
-        drawPane(x, y, LOUPE_CELL, turn(angle[j * n + i]!));
-      }
-    }
-    // the glass: a soft reflection across the top
-    const glass = ctx.createLinearGradient(0, ly - r, 0, ly + r);
-    glass.addColorStop(0, 'rgb(255 255 255 / 0.13)');
-    glass.addColorStop(0.45, 'rgb(255 255 255 / 0)');
-    ctx.fillStyle = glass;
-    ctx.fillRect(lx - r, ly - r, r * 2, r * 2);
-    ctx.restore();
-
-    // the rim
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#d5d8dc';
-    ctx.beginPath();
-    ctx.arc(lx, ly, r, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgb(0 0 0 / 0.7)';
-    ctx.beginPath();
-    ctx.arc(lx, ly, r + 2, 0, Math.PI * 2);
-    ctx.stroke();
-  };
-
   const draw = (): void => {
     if (size === 0) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -441,9 +426,126 @@ export function initPanes(canvas: HTMLCanvasElement, readout: HTMLElement | null
       }
     } else {
       drawFine(cell);
-      // big panes already show everything; the magnifier is for the small ones
-      if (pointerOn && level >= 0) drawLoupe(cell);
     }
+  };
+
+  // ---- the wind ----
+
+  /** Pull the air round a point towards a velocity. `share` is how completely, from 0 to 1. */
+  const blow = (px: number, py: number, vx: number, vy: number, share: number): void => {
+    const gx = (px / size) * AIR - 0.5;
+    const gy = (py / size) * AIR - 0.5;
+    const sigma = GUST * AIR;
+    const r = Math.ceil(sigma * 2.6);
+    for (let j = Math.max(0, Math.floor(gy) - r); j <= Math.min(AIR - 1, Math.ceil(gy) + r); j++) {
+      for (let i = Math.max(0, Math.floor(gx) - r); i <= Math.min(AIR - 1, Math.ceil(gx) + r); i++) {
+        const d2 = (i - gx) * (i - gx) + (j - gy) * (j - gy);
+        const w = Math.exp(-d2 / (2 * sigma * sigma)) * share;
+        const k = j * AIR + i;
+        windX[k]! += (vx - windX[k]!) * w;
+        windY[k]! += (vy - windY[k]!) * w;
+      }
+    }
+  };
+
+  /** A puff: air thrown outwards from a point, as from a clap. */
+  const puff = (px: number, py: number): void => {
+    const gx = (px / size) * AIR - 0.5;
+    const gy = (py / size) * AIR - 0.5;
+    const ring = 0.1 * AIR;
+    for (let j = 0; j < AIR; j++) {
+      for (let i = 0; i < AIR; i++) {
+        const dx = i - gx;
+        const dy = j - gy;
+        const d = Math.hypot(dx, dy);
+        if (d < 0.01 || d > ring * 3.2) continue;
+        // strongest a little way out from the middle
+        const strength = (d / ring) * Math.exp(1 - d / ring) * 4.2;
+        windX[j * AIR + i]! += (dx / d) * strength;
+        windY[j * AIR + i]! += (dy / d) * strength;
+      }
+    }
+    blowing = Math.max(blowing, 4.2);
+  };
+
+  /** Wind at a cell of the air grid; outside the panel the air is still. */
+  const airAt = (field: Float32Array, i: number, j: number): number =>
+    i < 0 || j < 0 || i >= AIR || j >= AIR ? 0 : field[j * AIR + i]!;
+
+  /** Wind at any point of the air grid, between its cells. */
+  const sample = (field: Float32Array, x: number, y: number): number => {
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    const fx = x - i;
+    const fy = y - j;
+    const top = airAt(field, i, j) * (1 - fx) + airAt(field, i + 1, j) * fx;
+    const bottom = airAt(field, i, j + 1) * (1 - fx) + airAt(field, i + 1, j + 1) * fx;
+    return top * (1 - fy) + bottom * fy;
+  };
+
+  /**
+   * Move the air on by `dt` seconds: the pointer drags it, it drifts along
+   * with itself, spreads into the air beside it, and slows.
+   */
+  const stepAir = (dt: number): void => {
+    if (pointerOn && size > 0 && dt > 0) {
+      const rawX = (pointerX - lastX) / size / dt;
+      const rawY = (pointerY - lastY) / size / dt;
+      pointerVX += (rawX - pointerVX) * 0.55;
+      pointerVY += (rawY - pointerVY) * 0.55;
+      const v = Math.hypot(pointerVX, pointerVY);
+      if (v > GALE) {
+        pointerVX *= GALE / v;
+        pointerVY *= GALE / v;
+      }
+      if (v > STILL) {
+        // along the whole stroke, so a fast sweep does not skip over panes
+        const strokes = Math.min(5, 1 + Math.floor(Math.hypot(pointerX - lastX, pointerY - lastY) / (GUST * size)));
+        for (let s = 1; s <= strokes; s++) {
+          const t = s / strokes;
+          blow(lastX + (pointerX - lastX) * t, lastY + (pointerY - lastY) * t, pointerVX, pointerVY, 0.5);
+        }
+      } else {
+        pointerVX = 0;
+        pointerVY = 0;
+      }
+      lastX = pointerX;
+      lastY = pointerY;
+    } else {
+      pointerVX = 0;
+      pointerVY = 0;
+    }
+
+    if (blowing === 0 && pointerVX === 0 && pointerVY === 0) return;
+
+    const drift = dt * CARRY * AIR;
+    const spread = Math.min(0.5, dt * SPREAD);
+    const keep = Math.exp(-dt * CALM);
+    let peak = 0;
+    for (let j = 0; j < AIR; j++) {
+      for (let i = 0; i < AIR; i++) {
+        const k = j * AIR + i;
+        // where this air came from
+        const fromX = i - windX[k]! * drift;
+        const fromY = j - windY[k]! * drift;
+        const besideX = (airAt(windX, i - 1, j) + airAt(windX, i + 1, j) + airAt(windX, i, j - 1) + airAt(windX, i, j + 1)) / 4;
+        const besideY = (airAt(windY, i - 1, j) + airAt(windY, i + 1, j) + airAt(windY, i, j - 1) + airAt(windY, i, j + 1)) / 4;
+        const x = (sample(windX, fromX, fromY) * (1 - spread) + besideX * spread) * keep;
+        const y = (sample(windY, fromX, fromY) * (1 - spread) + besideY * spread) * keep;
+        nextX[k] = x;
+        nextY[k] = y;
+        const m = Math.abs(x) + Math.abs(y);
+        if (m > peak) peak = m;
+      }
+    }
+    [windX, nextX] = [nextX, windX];
+    [windY, nextY] = [nextY, windY];
+    if (peak < STILL) {
+      windX.fill(0);
+      windY.fill(0);
+      peak = 0;
+    }
+    blowing = peak;
   };
 
   // ---- simulation ----
@@ -451,13 +553,12 @@ export function initPanes(canvas: HTMLCanvasElement, readout: HTMLElement | null
     frame = 0;
     const dtMs = Math.min(now - last, 34);
     last = now;
+    stepAir(dtMs / 1000);
     // two half steps: the stiffest panes are too quick for one step per frame
     const dt = dtMs / 2000;
-    const cell = size / n;
-    const usePointer = pointerOn && cell > 0;
-    // Under the magnifier only the few panes at its centre turn away, so the
-    // ones around them can be seen holding the picture at their own angles.
-    const reach = cell >= DETAIL ? REACH : Math.max(10, cell * 1.8);
+    const windy = blowing > 0;
+    const seconds = now / 1000;
+    const toAir = AIR / n;
     let moving = false;
 
     for (let i = 0; i < angle.length; i++) {
@@ -479,14 +580,21 @@ export function initPanes(canvas: HTMLCanvasElement, readout: HTMLElement | null
       }
 
       let aim = target[i]!;
-      if (usePointer) {
-        const dx = ((i % n) + 0.5) * cell - pointerX;
-        const dy = (((i / n) | 0) + 0.5) * cell - pointerY;
-        const d2 = dx * dx + dy * dy;
-        if (d2 < reach * reach) {
-          const fall = 1 - Math.sqrt(d2) / reach;
-          aim -= fall * fall * 1.7; // turn away from the hand
-          if (aim < OFF) aim = OFF;
+      if (windy) {
+        const ax = ((i % n) + 0.5) * toAir - 0.5;
+        const ay = (((i / n) | 0) + 0.5) * toAir - 0.5;
+        const wx = sample(windX, ax, ay);
+        const wy = sample(windY, ax, ay);
+        const strength = Math.abs(wx) + Math.abs(wy);
+        if (strength > STILL) {
+          // A tile on an upright axle is turned by wind across it. Wind along
+          // the axle catches it less squarely, and any wind makes it flutter
+          // at its own rate.
+          const ph = phase[i]!;
+          const push = (wx + wy * 0.6) * PUSH + strength * FLUTTER * Math.sin(ph + seconds * (13 + ph * 2.4));
+          aim -= push * sail[i]!;
+          if (aim < -1.3) aim = -1.3;
+          else if (aim > 1.3) aim = 1.3;
         }
       }
 
@@ -512,7 +620,7 @@ export function initPanes(canvas: HTMLCanvasElement, readout: HTMLElement | null
     }
 
     draw();
-    if (moving || usePointer) frame = requestAnimationFrame(step);
+    if (moving || windy || pointerVX !== 0 || pointerVY !== 0) frame = requestAnimationFrame(step);
   };
 
   const wake = (): void => {
@@ -575,7 +683,11 @@ export function initPanes(canvas: HTMLCanvasElement, readout: HTMLElement | null
   const temper = (count: number, heavy: boolean): void => {
     stiff = new Float32Array(count);
     damp = new Float32Array(count);
+    sail = new Float32Array(count);
+    phase = new Float32Array(count);
     for (let k = 0; k < count; k++) {
+      sail[k] = 0.7 + Math.random() * 0.6;
+      phase[k] = Math.random() * Math.PI * 2;
       const s = heavy ? 110 + Math.random() * 150 : 240 + Math.random() * 420;
       stiff[k] = s;
       // damping ratio between about 0.2 (rattles) and 0.5 (one bounce)
@@ -732,36 +844,35 @@ export function initPanes(canvas: HTMLCanvasElement, readout: HTMLElement | null
     if (visible && !twitchTimer) twitchTimer = window.setTimeout(twitch, 1600);
   }).observe(canvas);
 
-  // ---- the pointer: panes turn away from it, and a magnifier follows it ----
+  // ---- the pointer: it is the wind ----
   const point = (event: PointerEvent): void => {
-    if (level < 0) return;
+    if (level < 0 || reduced.matches || size === 0) return;
     const r = canvas.getBoundingClientRect();
     pointerX = event.clientX - r.left;
     pointerY = event.clientY - r.top;
-    pointerTouch = event.pointerType === 'touch';
-    pointerOn = true;
-    if (reduced.matches) draw();
-    else wake();
+    if (!pointerOn) {
+      // it has only just arrived: no speed yet
+      pointerOn = true;
+      lastX = pointerX;
+      lastY = pointerY;
+    }
+    wake();
   };
   const release = (): void => {
     pointerOn = false;
-    if (reduced.matches) draw();
-    else wake();
   };
-  canvas.addEventListener('pointermove', (event) => {
-    if (event.pointerType === 'touch' && !pointerOn) return;
-    point(event);
-  });
+  canvas.addEventListener('pointermove', point);
   canvas.addEventListener('pointerdown', (event) => {
     point(event);
-    if (event.pointerType === 'touch') {
-      // a tap has no "leave": hold the magnifier for a moment, then let go
-      window.clearTimeout(touchTimer);
-      touchTimer = window.setTimeout(release, 2800);
-    }
+    if (!pointerOn) return;
+    puff(pointerX, pointerY);
+    wake();
   });
-  canvas.addEventListener('pointerleave', (event) => {
-    if (event.pointerType !== 'touch') release();
+  canvas.addEventListener('pointerleave', release);
+  // a finger that starts scrolling the page is no longer on the panel
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointerup', (event) => {
+    if (event.pointerType === 'touch') release();
   });
 
   // gold is the same on every soldermask, but re-read it in case the tokens change
