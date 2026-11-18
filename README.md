@@ -224,12 +224,15 @@ import { href } from '@/lib/paths';
 <a href={href('/#projects')}>Projects</a>
 ```
 
-### Custom domain
+### The address
 
-In the Cloudflare dashboard, open the portfolio Worker, go to **Settings →
-Domains & Routes**, and add the domain. If the domain is already on Cloudflare
-the DNS record is created for you. Then set `SITE_URL` to the new address as a
-build variable, so the sitemap and share links use it.
+The site is served at `axel-garcia.com` (and `www.axel-garcia.com`). Both are
+listed under `routes` in `wrangler.jsonc`; the domain is on the same Cloudflare
+account, so Cloudflare creates the DNS records when it deploys. The same
+address is the default `site` in `astro.config.mjs`, which is what the sitemap,
+canonical links and share previews use.
+
+To move to a different domain, change it in those two places and push.
 
 ## Where things are
 

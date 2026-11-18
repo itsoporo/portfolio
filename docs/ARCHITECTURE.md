@@ -205,6 +205,8 @@ Hosted on Cloudflare. The project has the Cloudflare adapter
 Cloudflare Workers Builds, which runs `npm run build` and then
 `npx wrangler deploy` on every push to `main`. The build writes the static
 site to `dist/client`. `npm run deploy` does the same from a local machine.
+The address (`axel-garcia.com`) is set under `routes` in `wrangler.jsonc` and
+as the default `site` in `astro.config.mjs`.
 
 `astro.config.mjs` reads `SITE_URL` and `BASE_PATH` from the environment; all
 internal links go through `href()` in `src/lib/paths.ts` so the site also
