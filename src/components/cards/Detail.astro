@@ -252,19 +252,23 @@ const full = cover ? await getImage({ src: cover, width: fullWidth, format: 'web
   @media (min-width: 62em) {
     .detail__top {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-      grid-template-rows: auto 1fr;
       column-gap: var(--space-6);
       align-items: start;
     }
     .detail__top--bare {
       grid-template-columns: minmax(0, var(--measure));
     }
+    /* the title has the full width to itself; the picture starts under it, level with the display */
+    .detail__head {
+      grid-column: 1 / -1;
+    }
     .detail__cover {
       grid-column: 2;
-      grid-row: 1 / span 2;
+      grid-row: 2;
     }
     .detail__sheet {
       grid-column: 1;
+      grid-row: 2;
     }
   }
 
