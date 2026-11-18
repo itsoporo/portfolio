@@ -1,0 +1,223 @@
+---
+/**
+ * One job, club role, or volunteer day on the timeline. The marker on the rail
+ * is a real pad: the clubs net is routed to it from the section heading.
+ *
+ * Built to be skimmed. The title is the role, the organisation sits under it,
+ * and the dates are set apart on the right. The text sits on a display module,
+ * dark ink on soft grey, so nothing runs behind the words. Wrap a figure in a highlight with **two asterisks** to make it stand
+ * out: "Mentor a class of **97** students".
+ */
+import type { CollectionEntry } from 'astro:content';
+import Readout from './Readout.astro';
+import { formatMonth } from '@/lib/dates';
+
+interface Props {
+  entry: CollectionEntry<'clubs'>;
+  /** 1-based position in the section, most recent first. */
+  n: number;
+  /** Reference designator, e.g. "J1". */
+  designator: string;
+}
+
+const { entry, n, designator } = Astro.props;
+const d = entry.data;
+const KIND = { work: 'Work', club: 'Club', volunteer: 'Volunteer' } as const;
+const oneOff = d.end === d.start;
+
+/** Split "a **b** c" into plain and emphasised runs. */
+function runs(text: string): { text: string; strong: boolean }[] {
+  return text
+    .split(/\*\*(.+?)\*\*/g)
+    .map((part, i) => ({ text: part, strong: i % 2 === 1 }))
+    .filter((part) => part.text !== '');
+}
+---
+
+<li class="role" data-net="clubs">
+  <i
+    class="pad pad--round role__pad"
+    data-pad={`card.clubs.${n}`}
+    data-net="clubs"
+    data-dir="w"
+    data-link="sec.clubs.out"
+    aria-hidden="true"></i>
+
+  <article class="role__card lcd" data-keepout>
+    <p class="lcd__cmd" aria-hidden="true"><b>$</b>cat work/{entry.id}.log</p>
+    <header class="role__head">
+      <div class="role__what">
+        <h3 class="role__title">{d.role}</h3>
+        <p class="role__org">
+          {d.link ? <a href={d.link}>{d.org}</a> : d.org}
+          {d.place && <span class="role__place">{d.place}</span>}
+        </p>
+      </div>
+      <p class="role__when">
+        <span class="role__dates">
+          <time datetime={d.start}><Readout value={formatMonth(d.start)} /></time>
+          {!oneOff && ' to '}
+          {!oneOff && (d.end ? <time datetime={d.end}><Readout value={formatMonth(d.end)} /></time> : 'present')}
+        </span>
+        <span class="role__tags">
+          <span class="designator">{designator}</span>
+          <span class="role__kind designator">{KIND[d.kind]}</span>
+          {d.sample && <span class="sample-tag">sample</span>}
+        </span>
+      </p>
+    </header>
+
+    <p class="role__summary">{d.summary}</p>
+    {
+      d.highlights.length > 0 && (
+        <ul class="role__highlights">
+          {d.highlights.map((line) => (
+            <li>{runs(line).map((part) => (part.strong ? <strong>{part.text}</strong> : part.text))}</li>
+          ))}
+        </ul>
+      )
+    }
+  </article>
+</li>
+
+<style>
+  .role {
+    position: relative;
+    padding-left: calc(var(--pitch) * 4);
+  }
+  /* sits on the rail drawn by the section, level with the title */
+  .role__pad {
+    position: absolute;
+    top: calc(var(--space-4) + 0.45rem);
+    left: 0;
+  }
+
+  /* the card is a display module (see .lcd in board.css) */
+  .role__card :global(.lcd__cmd) {
+    margin-bottom: 0;
+  }
+  .role__card {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+    max-width: 58rem;
+  }
+
+  .role__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-2) var(--space-5);
+    padding-bottom: var(--space-3);
+    border-bottom: 1.5px solid var(--silk-3);
+  }
+  .role__what {
+    flex: 1 1 20rem;
+    min-width: 0;
+  }
+  .role__title {
+    margin: 0;
+    font: 750 var(--step-2) / 1.12 var(--font-sans);
+    font-stretch: 112%;
+    letter-spacing: -0.015em;
+    color: var(--amber);
+    text-wrap: balance;
+  }
+  .role__org {
+    margin: var(--space-2) 0 0;
+    font-size: var(--step-0);
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--silk);
+  }
+  .role__org a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--silk-3);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.16em;
+  }
+  .role__org a:hover {
+    text-decoration-color: var(--silk);
+  }
+  .role__place {
+    margin-left: 0.7em;
+    font-weight: 400;
+    color: var(--silk-2);
+  }
+
+  .role__when {
+    flex: none;
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+    margin: 0.2rem 0 0;
+    line-height: 1;
+  }
+  .role__dates {
+    font-family: var(--font-silk);
+    font-size: var(--step--1);
+    font-stretch: 87.5%;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--silk);
+    white-space: nowrap;
+  }
+  .role__tags {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  /* what kind of role it is, as a small silk outline */
+  .role__kind {
+    padding: 3px 6px;
+    border: 1px solid var(--silk-3);
+    border-radius: 1px;
+  }
+
+  .role__summary {
+    margin: 0;
+    max-width: var(--measure);
+    font-size: var(--step-0);
+    line-height: 1.55;
+    color: var(--silk);
+    text-wrap: pretty;
+  }
+  .role__highlights {
+    display: grid;
+    gap: 0.55rem;
+    max-width: 70ch;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .role__highlights li {
+    position: relative;
+    padding-left: 1.35em;
+    line-height: 1.5;
+    color: var(--text);
+    text-wrap: pretty;
+  }
+  /* a small square, like a test point, in place of a bullet */
+  .role__highlights li::before {
+    content: '';
+    position: absolute;
+    top: 0.58em;
+    left: 0.1em;
+    width: 0.4em;
+    height: 0.4em;
+    background: var(--silk-3);
+  }
+  /* the figures are what a reader is scanning for */
+  .role__highlights strong {
+    font-weight: 700;
+  }
+
+  @media (min-width: 46em) {
+    .role__when {
+      justify-items: end;
+      text-align: right;
+    }
+  }
+</style>

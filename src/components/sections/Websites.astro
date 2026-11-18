@@ -1,0 +1,54 @@
+---
+import SectionHeading from '@/components/shell/SectionHeading.astro';
+import ChipCard from '@/components/cards/ChipCard.astro';
+import { getWebsites } from '@/lib/work';
+
+const sites = await getWebsites();
+// The first site gets the wide package, unless that would leave one card alone on the next row.
+const hasLead = sites.length !== 2;
+const lead = hasLead ? sites[0] : undefined;
+const rest = hasLead ? sites.slice(1) : sites;
+---
+
+<section id="websites" class="section" data-section data-net="websites">
+  <div class="wrap">
+    <SectionHeading net="websites" count={sites.length} />
+    {
+      sites.length > 0 ? (
+        <div class="chips">
+          {lead && <ChipCard entry={lead.entry} n={lead.n} designator={lead.ref} lead />}
+          {rest.length > 0 && (
+            <div class="chips__rest">
+              {rest.map(({ entry, n, ref }) => (
+                <ChipCard entry={entry} n={n} designator={ref} />
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <p class="empty" data-keepout>
+          Nothing here yet.
+        </p>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  /* Gaps are routing channels: wide enough for a trace to pass between packages, legs included. */
+  .chips {
+    display: grid;
+    gap: calc(var(--pitch) * 6);
+    margin-top: calc(var(--pitch) * 6);
+  }
+  /* its own grid, so two or three packages share the row evenly under the wide one */
+  .chips__rest {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: calc(var(--pitch) * 6);
+  }
+  .empty {
+    margin: var(--space-5) 0 0;
+    color: var(--silk-2);
+  }
+</style>

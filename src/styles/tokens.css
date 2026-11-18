@@ -1,0 +1,121 @@
+/*
+ * Design tokens. The page is a printed circuit board, so every colour is named
+ * after the physical layer it represents. Change a mask theme here and the
+ * whole site (including the routed traces) follows.
+ *
+ *   mask       soldermask: the page surface
+ *   trace      copper seen through the mask: slightly lighter than the mask
+ *   gold       exposed ENIG copper: pads, contact cells, primary actions
+ *   silk       silkscreen ink: all text and outlines printed on the board
+ *   component  black epoxy packages: cards and chips that sit on the board
+ *   signal     a trace carrying current: hover, focus, pulses
+ *   led        the one status colour
+ */
+
+/*
+ * Soldermask: FR-4 green (default).
+ * Each mask can also be applied to a single element with data-mask-scope="…",
+ * which is how the mask switcher paints its swatches from these same values.
+ */
+:root,
+[data-mask-scope='green'] {
+  --mask: #0b4631;
+  --mask-deep: #07301f;
+  --mask-rise: #0f5a3f;
+  --trace: #1a7550;
+  --trace-dim: #125c3e;
+}
+
+:root {
+  /* Exposed copper (ENIG gold) */
+  --gold: #d9b65c;
+  --gold-hi: #f6e3a1;
+  --gold-lo: #9c7a2a;
+
+  /* Silkscreen */
+  --silk: #f2f4ec;
+  --silk-2: color-mix(in srgb, var(--silk) 74%, var(--mask));
+  --silk-3: color-mix(in srgb, var(--silk) 46%, var(--mask));
+
+  /* Components */
+  --component: #15171a;
+  --component-hi: #23262a;
+  --component-edge: #33373d;
+  --marking: #c4c8ce; /* laser-etched text on a package */
+  --marking-2: #8b9098;
+
+  /* Energy */
+  --signal: #fff1c2;
+  --led: #ff6542;
+
+  /* Type */
+  --font-sans: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --font-silk: 'Martian Mono Variable', 'Martian Mono', ui-monospace, monospace;
+
+  /* Type scale (1.25). In rem, and the root size grows with the screen (see
+     global.css): body text is 18px on a phone and about 20px on a desktop, and
+     the smallest label never drops below 13px. */
+  --step--2: 0.8125rem;
+  --step--1: 0.9375rem;
+  --step-0: 1.125rem;
+  --step-1: 1.406rem;
+  --step-2: 1.758rem;
+  --step-3: 2.197rem;
+  --step-4: clamp(2.2rem, 1.4rem + 3.2vw, 3.6rem);
+  --step-hero: clamp(3.1rem, 0.6rem + 11vw, 9.5rem);
+
+  /* Board geometry. --pitch is the routing grid; spacing is built from it. */
+  --pitch: 8px;
+  --trace-w: 2.5px;
+  --space-1: calc(var(--pitch) * 0.5);
+  --space-2: var(--pitch);
+  --space-3: calc(var(--pitch) * 2);
+  --space-4: calc(var(--pitch) * 3);
+  --space-5: calc(var(--pitch) * 5);
+  --space-6: calc(var(--pitch) * 8);
+  --space-7: calc(var(--pitch) * 13);
+
+  /* Layout */
+  --gutter: clamp(16px, 4vw, 56px);
+  --spine: clamp(28px, 7vw, 120px); /* left channel the bus runs down */
+  --measure: 62ch;
+  --page-max: 80rem;
+
+  --radius: 3px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  color-scheme: dark;
+}
+
+/* OSH purple */
+:root[data-mask='purple'],
+[data-mask-scope='purple'] {
+  --mask: #35185a;
+  --mask-deep: #241040;
+  --mask-rise: #45217a;
+  --trace: #6238ab;
+  --trace-dim: #4a2988;
+}
+
+/* Blue */
+:root[data-mask='blue'],
+[data-mask-scope='blue'] {
+  --mask: #0c2f5e;
+  --mask-deep: #082042;
+  --mask-rise: #103d78;
+  --trace: #1d5cb0;
+  --trace-dim: #15478c;
+}
+
+/* Matte black */
+:root[data-mask='black'],
+[data-mask-scope='black'] {
+  --mask: #17181a;
+  --mask-deep: #0c0d0e;
+  --mask-rise: #212326;
+  --trace: #34383e;
+  --trace-dim: #282b30;
+  --component: #08090a;
+  --component-hi: #131517;
+  --component-edge: #3b3f46;
+}

@@ -1,0 +1,87 @@
+---
+// The title row of a section, drawn as a two-pin part on the board:
+// the net's bus trace arrives at sec.<net>.in (left edge, from the spine),
+// passes the status LED, and leaves through sec.<net>.out (bottom edge),
+// which the cards below link to.
+import { nets, type NetId } from '@/site';
+
+interface Props {
+  net: NetId;
+  /** How many items the section holds. Shown as its designator range, e.g. "U1 to U3". */
+  count?: number;
+}
+const { net, count } = Astro.props;
+const meta = nets.find((n) => n.id === net)!;
+
+const d = meta.designator;
+const range = !count ? null : count === 1 ? `${d}1` : `${d}1 to ${d}${count}`;
+const rangeLabel = !count ? null : `${count} ${count === 1 ? 'item' : 'items'}`;
+---
+
+<header class="sh" data-keepout>
+  <i class="pad sh__in" data-pad={`sec.${net}.in`} data-net={net} data-dir="w" data-link={`u1.${net}.bus`} aria-hidden="true"></i>
+  <span class="led sh__led" aria-hidden="true"></span>
+  <div class="sh__row">
+    <h2 class="sh__title" id={`${net}-title`}>{meta.label}</h2>
+    {
+      range && (
+        <span class="designator sh__range">
+          <span aria-hidden="true">{range}</span>
+          <span class="visually-hidden">{rangeLabel}</span>
+        </span>
+      )
+    }
+  </div>
+  <p class="sh__blurb">{meta.blurb}</p>
+  <i class="pad pad--tall sh__out" data-pad={`sec.${net}.out`} data-net={net} data-dir="s" aria-hidden="true"></i>
+</header>
+
+<style>
+  .sh {
+    display: grid;
+    grid-template-columns: 12px 11px minmax(0, 1fr);
+    grid-template-areas:
+      'in  led row'
+      '.   .   blurb'
+      'out .   .';
+    column-gap: 7px;
+    align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    /* the channel between a heading and its cards: room for the net's trunk
+       to leave the out pad, turn, and run along above the cards */
+    margin-bottom: var(--space-6);
+  }
+  .sh__in {
+    grid-area: in;
+  }
+  .sh__led {
+    grid-area: led;
+  }
+  .sh__row {
+    grid-area: row;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    margin-left: var(--space-2);
+  }
+  .sh__title {
+    font-size: var(--step-4);
+  }
+  .sh__range {
+    font-size: var(--step--1);
+  }
+  .sh__blurb {
+    grid-area: blurb;
+    max-width: var(--measure);
+    margin-top: var(--space-2);
+    margin-left: var(--space-2);
+    color: var(--silk-2);
+  }
+  .sh__out {
+    grid-area: out;
+    justify-self: center;
+    margin-top: var(--space-3);
+  }
+</style>

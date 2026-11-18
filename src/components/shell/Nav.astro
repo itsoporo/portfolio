@@ -1,0 +1,308 @@
+---
+// The nav is a pin header: one pin per net, evenly pitched.
+//
+// Its gold pads (nav.<net>) are NOT inside the sticky bar. They sit in
+// .nav-rail, which stays where the bar starts out, so their position on the
+// board never depends on how far the page is scrolled when the engine routes.
+// The rail lays its pads out with the same pitch variables as the bar, which
+// is what keeps each pad under its label.
+import { nets, site } from '@/site';
+import { href } from '@/lib/paths';
+import MaskSwitch from './MaskSwitch.astro';
+---
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="nav__logo" href={href('/')} aria-label={`${site.name}, home`}>
+      <span class="logo-chip" aria-hidden="true"><span>{site.initials}</span></span>
+    </a>
+    <nav class="nav__pins" aria-label="Sections">
+      <ul class="pinrow">
+        {
+          nets.map((n) => (
+            <li>
+              <a href={href(`/#${n.id}`)} data-net={n.id} data-nav-link={n.id}>
+                {n.short ? (
+                  <>
+                    <span class="nav__long">{n.label}</span>
+                    <span class="nav__short">{n.short}</span>
+                  </>
+                ) : (
+                  <span>{n.label}</span>
+                )}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <MaskSwitch />
+  </div>
+</header>
+
+<div class="nav-rail" data-keepout aria-hidden="true">
+  <div class="nav__inner">
+    <div class="pinrow pinrow--pads">
+      {
+        nets.map((n) => (
+          <span>
+            <i class="pad pad--tall" data-pad={`nav.${n.id}`} data-net={n.id} data-dir="s" data-link={`u1.${n.id}.nav`} />
+          </span>
+        ))
+      }
+    </div>
+  </div>
+</div>
+
+<script>
+  // Mark the link of the section that is crossing the middle of the viewport.
+  const links = new Map<string, HTMLElement>();
+  for (const a of document.querySelectorAll<HTMLElement>('[data-nav-link]')) {
+    links.set(a.dataset.navLink!, a);
+  }
+  const sections = [...document.querySelectorAll<HTMLElement>('[data-section][id]')].filter((s) => links.has(s.id));
+
+  if (sections.length && 'IntersectionObserver' in window) {
+    const inView = new Set<string>();
+    const update = () => {
+      // the last one in page order wins when two overlap the band
+      const current = sections.filter((s) => inView.has(s.id)).pop()?.id;
+      for (const [id, a] of links) {
+        if (id === current) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      }
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) inView.add(e.target.id);
+          else inView.delete(e.target.id);
+        }
+        update();
+      },
+      { rootMargin: '-45% 0px -45% 0px' },
+    );
+    for (const s of sections) io.observe(s);
+  }
+</script>
+
+<style>
+  .nav {
+    position: sticky;
+    /* on phones the logo row scrolls away and only the pin header stays */
+    top: calc(var(--nav-stuck-h) - var(--nav-h));
+    z-index: 20;
+    background: var(--mask);
+    border-bottom: 1px solid var(--mask-deep);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--mask-rise) 70%, transparent);
+    transition: background-color 0.3s var(--ease);
+  }
+  .nav__inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: calc(var(--nav-h) - var(--nav-stuck-h)) var(--nav-stuck-h);
+    grid-template-areas:
+      'logo switch'
+      'pins pins';
+    align-items: center;
+    max-width: var(--page-max);
+    height: var(--nav-h);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  /* ---- Logo: a small SOIC marked with the initials ---- */
+  .nav__logo {
+    grid-area: logo;
+    justify-self: start;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding-inline: 5px; /* room for the legs */
+    text-decoration: none;
+  }
+  .logo-chip {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 42px;
+    height: 28px;
+    padding-inline: 8px;
+    color: var(--marking);
+    background: linear-gradient(150deg, var(--component-hi), var(--component) 60%);
+    border: 1px solid var(--component-edge);
+    border-radius: 2px;
+  }
+  .logo-chip > span {
+    font-size: 0.875rem;
+    font-weight: 800;
+    font-stretch: 125%;
+    letter-spacing: 0.01em;
+    line-height: 1;
+  }
+  /* three tinned legs a side */
+  .logo-chip::before,
+  .logo-chip::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    width: 5px;
+    background: repeating-linear-gradient(180deg, #d9dce0 0 3px, #8f949b 3px 4px, transparent 4px 7px);
+    background-size: 100% 18px;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  .logo-chip::before {
+    right: 100%;
+  }
+  .logo-chip::after {
+    left: 100%;
+  }
+  .nav__logo:hover .logo-chip {
+    color: #fff;
+  }
+
+  /* ---- Pin header ---- */
+  .nav__pins {
+    grid-area: pins;
+    align-self: stretch;
+    min-width: 0;
+  }
+  .pinrow {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pinrow a {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 100%;
+    font-size: 0.9375rem;
+    font-stretch: 88%;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--silk-2);
+    text-decoration: none;
+    transition: color 0.15s var(--ease);
+  }
+  /* silkscreen pin mark on the bar's lower edge; it widens for the current section */
+  .pinrow a::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 7px;
+    height: 3px;
+    background: var(--silk-3);
+    translate: -50% 0;
+    transition:
+      width 0.2s var(--ease),
+      background-color 0.15s var(--ease);
+  }
+  .pinrow a:hover,
+  .pinrow a:focus-visible,
+  .pinrow a[aria-current] {
+    color: var(--silk);
+  }
+  .pinrow a:hover::after,
+  .pinrow a:focus-visible::after {
+    background: var(--signal);
+  }
+  .pinrow a[aria-current]::after {
+    width: calc(100% - 20px);
+    background: var(--silk);
+  }
+  .pinrow a:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .nav :global(.mask) {
+    grid-area: switch;
+  }
+
+  /* ---- Pad rail: holds the nav's footprint on the board ---- */
+  .nav-rail {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    height: var(--nav-h);
+    pointer-events: none;
+  }
+  .nav-rail .nav__inner {
+    display: block;
+  }
+  /* Shown only where the hero has two columns: with U1 underneath the copy
+     there is no channel for copper to reach the nav, and a pad with no trace
+     would be decoration. Hidden pads are skipped by the engine. */
+  .pinrow--pads {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    height: 12px;
+  }
+  .pinrow--pads > span {
+    display: grid;
+    place-items: center;
+  }
+
+  /* a net with a long name has a short one for narrow headers */
+  .nav__long {
+    display: none;
+  }
+  @media (min-width: 1100px) {
+    .nav__long {
+      display: inline;
+    }
+    .nav__short {
+      display: none;
+    }
+  }
+  @media (min-width: 800px) {
+    .nav__inner {
+      grid-template-columns: auto 1fr auto;
+      grid-template-rows: var(--nav-h);
+      grid-template-areas: 'logo pins switch';
+      column-gap: var(--space-4);
+    }
+    .nav__pins {
+      justify-self: end;
+    }
+    .pinrow {
+      grid-template-columns: repeat(5, var(--nav-pitch));
+      grid-auto-columns: var(--nav-pitch);
+    }
+    .pinrow a {
+      font-size: 1rem;
+      font-stretch: 100%;
+    }
+    .pinrow--pads {
+      right: calc(var(--gutter) + var(--switch-w) + var(--space-4));
+    }
+  }
+  @media (min-width: 900px) {
+    .pinrow--pads {
+      display: grid;
+    }
+    /* pages without the hero have no U1 for these to connect to */
+    :global(.board-content:not(:has([data-hero]))) .pinrow--pads {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pinrow a,
+    .pinrow a::after {
+      transition: none;
+    }
+  }
+</style>

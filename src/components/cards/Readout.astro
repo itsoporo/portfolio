@@ -1,0 +1,87 @@
+---
+/**
+ * A value with its digits drawn as seven-segment displays.
+ *
+ * Every digit is a small SVG with all seven segments present: the ones that
+ * are on are lit, the rest are faintly visible, as on a real display. A
+ * decimal point between digits becomes the dot on the digit before it (the
+ * eighth segment). Everything that is not a digit is left as ordinary text, so
+ * "3.8 / 4.0" and "Aug 2026" both work.
+ *
+ * Screen readers get the plain value; the drawn version is hidden from them.
+ * The styles are in board.css (.seg), because any component may use this.
+ */
+interface Props {
+  value: string;
+}
+
+const { value } = Astro.props;
+
+/** Which segments make each digit. a is the top bar, then clockwise; g is the middle. */
+const DIGITS: Record<string, string> = {
+  '0': 'abcdef',
+  '1': 'bc',
+  '2': 'abged',
+  '3': 'abgcd',
+  '4': 'fgbc',
+  '5': 'afgcd',
+  '6': 'afgedc',
+  '7': 'abc',
+  '8': 'abcdefg',
+  '9': 'abfgcd',
+};
+
+/** Each segment as a polygon, in a 12 x 20 box (wider when the digit carries a point). */
+const SHAPES: [string, string][] = [
+  ['a', '2.6,1 9.4,1 8.2,3 3.8,3'],
+  ['b', '10,1.6 10,9.3 9,10 8,9 8,3.6'],
+  ['c', '10,10.7 10,18.4 8,16.4 8,11 9,10'],
+  ['d', '2.6,19 9.4,19 8.2,17 3.8,17'],
+  ['e', '2,10.7 2,18.4 4,16.4 4,11 3,10'],
+  ['f', '2,1.6 2,9.3 3,10 4,9 4,3.6'],
+  ['g', '3.5,10 4.5,9 7.5,9 8.5,10 7.5,11 4.5,11'],
+];
+
+type Token = { text: string } | { digit: string; point: boolean };
+
+const tokens: Token[] = [];
+const chars = [...value];
+for (let i = 0; i < chars.length; i++) {
+  const ch = chars[i]!;
+  if (ch in DIGITS) {
+    // a point between two digits belongs to the digit before it
+    const point = chars[i + 1] === '.' && (chars[i + 2] ?? '') in DIGITS;
+    tokens.push({ digit: ch, point });
+    if (point) i++;
+  } else {
+    const prev = tokens[tokens.length - 1];
+    if (prev && 'text' in prev) prev.text += ch;
+    else tokens.push({ text: ch });
+  }
+}
+const hasDigit = tokens.some((t) => 'digit' in t);
+---
+
+{
+  hasDigit ? (
+    <span class="readout">
+      <span class="visually-hidden">{value}</span>
+      <span class="readout__drawn" aria-hidden="true" data-no-type>
+        {tokens.map((t) =>
+          'digit' in t ? (
+            <svg class:list={['seg', { 'seg--point': t.point }]} viewBox={t.point ? '0 0 15.5 20' : '0 0 12 20'} focusable="false">
+              {SHAPES.map(([name, points]) => (
+                <polygon class:list={{ on: DIGITS[t.digit]!.includes(name) }} points={points} />
+              ))}
+              {t.point && <circle class="on" cx="13.1" cy="17.6" r="1.5" />}
+            </svg>
+          ) : (
+            <span class="readout__text">{t.text}</span>
+          ),
+        )}
+      </span>
+    </span>
+  ) : (
+    value
+  )
+}

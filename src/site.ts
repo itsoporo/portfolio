@@ -1,0 +1,137 @@
+/**
+ * Everything about you that is not a project lives here.
+ * Entries marked `sample: true` are placeholders: they show a "sample" tag on
+ * the site until you replace the value and remove the flag.
+ */
+
+export type NetId = 'websites' | 'projects' | 'clubs' | 'photos' | 'contact';
+
+export interface ContactLink {
+  label: string;
+  /** What is shown, e.g. the handle or address. */
+  value: string;
+  url: string;
+  sample?: boolean;
+}
+
+export interface SkillGroup {
+  /** What the group is, e.g. "Languages". */
+  label: string;
+  skills: string[];
+}
+
+export const site = {
+  name: 'Axel Garcia',
+  /** Short form etched on the chip and used as the logo. */
+  initials: 'AG',
+  /** One plain sentence: what you do. */
+  tagline: 'Computer engineering student at Texas A&M. I build software, firmware, and the hardware it runs on.',
+  taglineSample: false,
+  /** Two or three sentences for the hero. Say what you make and what you are looking for. */
+  intro:
+    'I led development on a multiplayer game with a community of more than 1,000, built the typing trainer at typeverbatim.com, and write firmware for robots and an incubator. I am looking for a summer 2027 internship in software, firmware, or embedded systems.',
+  introSample: false,
+  /** Shown as the chip marking, like a part number. Keep it short. */
+  role: "CPEN TAMU '29",
+  location: 'College Station, TX',
+  /** Put a PDF in /public and set this to '/resume.pdf' to show the résumé button. */
+  resumeUrl: '',
+  /** Where this site's source lives. Linked in the footer small print. Leave empty to hide the link. */
+  repoUrl: 'https://github.com/itsoporo/portfolio',
+  contact: [
+    { label: 'Email', value: 'axelgarcia38@tamu.edu', url: 'mailto:axelgarcia38@tamu.edu' },
+    { label: 'LinkedIn', value: 'axel-garcia-07b842352', url: 'https://www.linkedin.com/in/axel-garcia-07b842352/' },
+    { label: 'GitHub', value: 'itsoporo', url: 'https://github.com/itsoporo' },
+  ] satisfies ContactLink[],
+} as const;
+
+/**
+ * The About section, under the hero.
+ * The portrait is src/assets/portrait.jpg. To change it, replace that file
+ * (any size, roughly square, face near the middle).
+ */
+export const about = {
+  portraitSample: false,
+  /** A few short paragraphs in your own voice. */
+  paragraphs: [
+    'I am a sophomore studying computer engineering at Texas A&M, and I like working where software meets something physical: firmware on an ESP32, a robot I drew in CAD and printed, a board I soldered myself.',
+    'On the software side I have shipped things real people use. I was lead developer on Bitazai Online, a multiplayer game with a community of more than 1,000, and I built Verbatim, a typing trainer that lives at typeverbatim.com. This semester I am also a peer teacher for ENGR 102, helping 97 first-year engineers learn Python.',
+    'Away from the keyboard I choreograph and dance with Freestyle Underground Street Dancers, skate, and 3D print things I need.',
+  ],
+  /** Short facts shown beside the text. */
+  facts: [
+    { label: 'School', value: 'Texas A&M University' },
+    { label: 'Degree', value: 'B.S. Computer Engineering, May 2029' },
+    { label: 'GPA', value: "3.8 / 4.0, Dean's Honor Roll" },
+    { label: 'Certified', value: 'SolidWorks Associate (CSWA)' },
+    { label: 'Speaks', value: 'English and Spanish' },
+    { label: 'Based in', value: 'College Station, TX' },
+  ],
+  skills: [
+    {
+      label: 'Languages',
+      skills: ['C / C++ (C++23)', 'Python', 'Java', 'Lua', 'C#', 'JavaScript', 'HTML / CSS', 'x86 assembly'],
+    },
+    {
+      label: 'Frameworks and platforms',
+      skills: ['ROS 2', 'React', 'Next.js', 'Node.js', 'Linux (Mint, Ubuntu)'],
+    },
+    {
+      label: 'Developer tools',
+      skills: ['Git', 'Docker', 'VS Code', 'Vim / Neovim', 'GDB', 'Binary Ninja', 'Eclipse'],
+    },
+    {
+      label: 'Hardware and CAD',
+      skills: [
+        'ESP32',
+        'Raspberry Pi',
+        'SolidWorks',
+        'Fusion 360',
+        'Bambu Studio',
+        'Oscilloscopes',
+        'Multimeters',
+        'Soldering',
+      ],
+    },
+  ] satisfies SkillGroup[],
+} as const;
+
+/**
+ * The five nets on the board. Each one is a section of the page, a nav link,
+ * and a trace that runs from the main chip to that section. Order matters:
+ * it is the order of the nav and of the sections down the page.
+ */
+export const nets: { id: NetId; label: string; short?: string; designator: string; blurb: string }[] = [
+  {
+    id: 'websites',
+    label: 'Websites',
+    designator: 'U',
+    blurb: 'Sites and web apps I designed, built, and shipped.',
+  },
+  {
+    id: 'projects',
+    label: 'Projects',
+    designator: 'M',
+    blurb: 'Hardware, games, and competitions, newest first.',
+  },
+  {
+    id: 'clubs',
+    label: 'Work and clubs',
+    /** Used in the nav where the full label does not fit. */
+    short: 'Work',
+    designator: 'J',
+    blurb: 'Jobs, clubs, and volunteering, newest first.',
+  },
+  {
+    id: 'photos',
+    label: 'Photos',
+    designator: 'D',
+    blurb: 'Photography, shot for fun and for the people I work with.',
+  },
+  {
+    id: 'contact',
+    label: 'Contact',
+    designator: 'B',
+    blurb: 'The fastest ways to reach me.',
+  },
+];

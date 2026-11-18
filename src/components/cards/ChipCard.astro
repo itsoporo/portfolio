@@ -1,0 +1,376 @@
+---
+/**
+ * A website, drawn as an IC package. The cover is the die (an empty die pad
+ * until there is a screenshot), and the tech stack
+ * is the chip's pins: one leg per technology, labelled on the package.
+ *
+ * `lead` lays the package out wide (cover beside the text, legs along the
+ * bottom edge) on large screens. Everywhere else the legs run down both sides.
+ */
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import { href } from '@/lib/paths';
+
+interface Props {
+  entry: CollectionEntry<'websites'>;
+  /** 1-based position in the section. */
+  n: number;
+  /** Reference designator, e.g. "U1". */
+  designator: string;
+  lead?: boolean;
+}
+
+const { entry, n, designator, lead = false } = Astro.props;
+const d = entry.data;
+const page = href(`/websites/${entry.id}`);
+// Pins fill the left edge first, then the right, the way a DIP is numbered.
+const leftCount = Math.ceil(d.stack.length / 2);
+---
+
+{/* data-keepout="6": extra clearance so traces stay off the legs, which stick out past the package. */}
+<article
+  class:list={['chip', 'component', 'component--pin1', { 'chip--lead': lead }]}
+  data-keepout="6"
+  data-net="websites"
+>
+  <i
+    class="pad pad--tall chip__pad"
+    data-pad={`card.websites.${n}`}
+    data-net="websites"
+    data-dir="n"
+    data-link="sec.websites.out"
+    aria-hidden="true"></i>
+
+  <p class="chip__marking">
+    <span class="chip__ref">{designator}</span>
+    {d.sample && <span class="sample-tag">sample</span>}
+    <span class="chip__year">{d.year}</span>
+  </p>
+
+  {
+    !d.cover && (
+      <div class="chip__die chip__die--empty" aria-hidden="true">
+        <span>Screenshot to come</span>
+      </div>
+    )
+  }
+  {
+    d.cover && (
+      <div class="chip__die">
+        <Image
+          src={d.cover}
+          alt={d.coverAlt}
+          widths={[400, 640, 960, 1280]}
+          sizes={lead ? '(min-width: 60em) 560px, 90vw' : '(min-width: 60em) 520px, (min-width: 44em) 45vw, 90vw'}
+          loading={n === 1 ? 'eager' : 'lazy'}
+        />
+      </div>
+    )
+  }
+
+  <div class="chip__body">
+    <h3 class="chip__title"><a href={page}>{d.title}</a></h3>
+    <p class="chip__summary">{d.summary}</p>
+    {
+      d.role && (
+        <p class="chip__role">
+          <span class="chip__label">Role</span> {d.role}
+        </p>
+      )
+    }
+    {
+      (d.url || d.repo) && (
+        <p class="chip__links">
+          {d.url && <a href={d.url}>Visit site</a>}
+          {d.repo && <a href={d.repo}>Source</a>}
+        </p>
+      )
+    }
+  </div>
+
+  {
+    d.stack.length > 0 && (
+      <ul class="chip__pins" aria-label="Built with" style={`--rows: ${leftCount}`}>
+        {d.stack.map((tech, i) => (
+          <li class:list={['pin', { 'pin--far': i >= leftCount }]}>{tech}</li>
+        ))}
+      </ul>
+    )
+  }
+</article>
+
+<style>
+  .chip {
+    --chip-pad: var(--space-4);
+    --leg: 10px;
+    --leg-w: 8px;
+    --tin: linear-gradient(90deg, #8d939b, #eef0f3 42%, #a4aab2);
+    --marking-hi: color-mix(in srgb, var(--marking) 45%, white);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    transition: border-color 0.18s var(--ease);
+  }
+  .chip:hover,
+  .chip:focus-within {
+    border-color: color-mix(in srgb, var(--component-edge) 55%, var(--marking));
+  }
+
+  /* The one pad a trace lands on: a lead poking out of the top edge. */
+  .chip__pad {
+    position: absolute;
+    top: -11px;
+    left: calc(var(--pitch) * 4);
+  }
+
+  /* Laser marking along the top: designator, year. Clears the pin-1 dot. */
+  .chip__marking {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 6px var(--chip-pad) 0 calc(var(--pitch) * 3.5);
+    min-height: calc(var(--pitch) * 4);
+    font-family: var(--font-silk);
+    font-size: var(--step--1);
+    font-stretch: 87.5%;
+    line-height: 1;
+    letter-spacing: 0.03em;
+    color: var(--marking-2);
+  }
+  .chip__year {
+    margin-left: auto;
+  }
+
+  /* The die: the cover, set into the package. */
+  .chip__die {
+    margin: var(--space-2) var(--chip-pad) 0;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: 2px;
+    background: #000;
+    box-shadow:
+      0 0 0 1px #000,
+      0 0 0 2px var(--component-edge);
+  }
+  /* no screenshot yet: the bare die pad, waiting for its part */
+  .chip__die.chip__die--empty {
+    display: grid;
+    place-items: center;
+    background:
+      linear-gradient(var(--component-edge), var(--component-edge)) center / 22px 1.5px no-repeat,
+      linear-gradient(var(--component-edge), var(--component-edge)) center / 1.5px 22px no-repeat;
+    border: 1.5px dashed var(--component-edge);
+    box-shadow: none;
+  }
+  .chip__die--empty span {
+    margin-top: 4.5rem;
+    font-family: var(--font-silk);
+    font-size: var(--step--2);
+    font-stretch: 87.5%;
+    letter-spacing: 0.04em;
+    color: var(--marking-2);
+  }
+  .chip__die :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .chip__body {
+    padding: var(--space-3) var(--chip-pad) var(--space-4);
+  }
+  .chip__title {
+    margin: 0;
+    font: 700 var(--step-1) / 1.15 var(--font-sans);
+    font-stretch: 112%;
+    letter-spacing: -0.01em;
+    color: var(--marking-hi);
+    text-wrap: balance;
+  }
+  .chip__title a {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* The whole package opens the project; the other links stay on top. */
+  .chip__title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .chip:hover .chip__title a {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.18em;
+  }
+  .chip__summary {
+    margin: var(--space-2) 0 0;
+    line-height: 1.5;
+    text-wrap: pretty;
+    color: var(--marking);
+  }
+  .chip__role {
+    margin: var(--space-3) 0 0;
+    font-family: var(--font-silk);
+    font-size: var(--step--1);
+    font-stretch: 87.5%;
+    line-height: 1.5;
+    color: var(--marking);
+  }
+  .chip__label {
+    margin-right: 0.6em;
+    color: var(--marking-2);
+  }
+  .chip__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: var(--space-3) 0 0;
+  }
+  .chip__links a {
+    position: relative;
+    z-index: 1;
+    font-weight: 600;
+    color: var(--marking-hi);
+    text-decoration: underline;
+    text-decoration-color: var(--marking-2);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.25em;
+  }
+  .chip__links a:hover {
+    color: #fff;
+    text-decoration-color: var(--signal);
+  }
+
+  /* ---- Pins: one leg, one technology ---------------------------------- */
+  .chip__pins {
+    display: grid;
+    /* each side as wide as its longest label, so a long name on one side
+       borrows room from the other before it has to wrap */
+    grid-template-columns: minmax(0, auto) minmax(0, auto);
+    justify-content: space-between;
+    grid-template-rows: repeat(var(--rows), auto);
+    grid-auto-flow: column;
+    column-gap: var(--space-3);
+    margin: auto 0 0;
+    padding: var(--space-2) var(--chip-pad);
+    border-top: 1px solid var(--component-edge);
+    list-style: none;
+  }
+  .pin {
+    position: relative;
+    min-width: 0;
+    font-family: var(--font-silk);
+    font-size: var(--step--2);
+    font-stretch: 87.5%;
+    line-height: calc(var(--pitch) * 3);
+    letter-spacing: 0.02em;
+    color: var(--marking);
+    overflow-wrap: anywhere;
+  }
+  .pin--far {
+    text-align: right;
+  }
+  /* the leg, soldered down just outside the package */
+  .pin::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--pitch) * 1.5 - var(--leg-w) / 2);
+    left: calc(-1 * (var(--chip-pad) + 1px + var(--leg)));
+    width: var(--leg);
+    height: var(--leg-w);
+    border-radius: 1px;
+    background: var(--tin);
+    box-shadow: 0 0 0 1.5px var(--mask-deep);
+  }
+  .pin--far::before {
+    left: auto;
+    right: calc(-1 * (var(--chip-pad) + 1px + var(--leg)));
+  }
+  /* a short etched tick ties each label to its leg */
+  .pin::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--pitch) * 1.5 - 0.5px);
+    left: calc(-1 * var(--chip-pad));
+    width: calc(var(--chip-pad) - var(--space-2));
+    height: 1px;
+    background: var(--component-edge);
+  }
+  .pin--far::after {
+    left: auto;
+    right: calc(-1 * var(--chip-pad));
+  }
+
+  /* ---- Lead package: wide, legs along the bottom edge ----------------- */
+  @media (min-width: 60em) {
+    .chip--lead {
+      --chip-pad: var(--space-5);
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      grid-template-rows: auto 1fr auto;
+    }
+    .chip--lead .chip__marking {
+      grid-column: 1 / -1;
+      padding-right: var(--space-4);
+    }
+    .chip--lead .chip__die {
+      grid-column: 1;
+      align-self: start;
+      margin: var(--space-3) 0 var(--space-5) var(--chip-pad);
+    }
+    .chip--lead .chip__body {
+      grid-column: 2;
+      align-self: center;
+      padding: var(--space-3) var(--chip-pad) var(--space-5);
+    }
+    .chip--lead .chip__title {
+      font-size: var(--step-3);
+      font-weight: 800;
+      font-stretch: 120%;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+    .chip--lead .chip__summary {
+      margin-top: var(--space-3);
+      font-size: var(--step-1);
+      line-height: 1.45;
+    }
+    .chip--lead .chip__role {
+      margin-top: var(--space-4);
+    }
+    .chip--lead .chip__links {
+      margin-top: var(--space-4);
+    }
+
+    .chip--lead .chip__pins {
+      grid-column: 1 / -1;
+      display: flex;
+      column-gap: 0;
+      margin-top: 0;
+      padding-block: var(--space-2);
+    }
+    .chip--lead .pin {
+      flex: 0 1 8.5rem;
+      padding-left: calc(var(--leg-w) + var(--space-2));
+      text-align: left;
+    }
+    .chip--lead .pin::before {
+      top: auto;
+      right: auto;
+      bottom: calc(-1 * (var(--space-2) + 1px + var(--leg)));
+      left: 0;
+      width: var(--leg-w);
+      height: var(--leg);
+      background: linear-gradient(180deg, #a4aab2, #eef0f3 58%, #8d939b);
+    }
+    .chip--lead .pin::after {
+      top: calc(var(--pitch) * 1.5 + 5px);
+      right: auto;
+      left: calc(var(--leg-w) / 2 - 0.5px);
+      width: 1px;
+      height: calc(var(--pitch) * 1.5 - 5px + var(--space-2));
+    }
+  }
+</style>

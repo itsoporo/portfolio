@@ -1,0 +1,83 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import Base from '@/layouts/Base.astro';
+import Detail, { type Fact } from '@/components/cards/Detail.astro';
+import Gallery from '@/components/cards/Gallery.astro';
+import Lightbox from '@/components/cards/Lightbox.astro';
+import Videos from '@/components/cards/Videos.astro';
+import { formatRange } from '@/lib/dates';
+import { getProjects, type Placed } from '@/lib/work';
+
+export const getStaticPaths = (async () => {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { slug: project.entry.id }, props: { project } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  project: Placed<'projects'>;
+}
+
+const { entry, ref } = Astro.props.project;
+const d = entry.data;
+const { Content } = await render(entry);
+
+const facts: Fact[] = [
+  { label: 'When', values: [formatRange(d.start, d.end)], code: true },
+  { label: 'Role', values: d.role ? [d.role] : [] },
+  ...d.specs.map((spec) => ({ label: spec.label, values: [spec.value], code: true })),
+  { label: 'Built with', values: d.parts, code: true },
+];
+---
+
+<Base title={d.title} description={d.summary}>
+  <Detail
+    net="projects"
+    designator={ref}
+    title={d.title}
+    summary={d.summary}
+    sample={d.sample}
+    cover={d.cover}
+    coverAlt={d.coverAlt}
+    facts={facts}
+    links={d.links}
+  >
+    <Content />
+    {
+      d.videos.length > 0 && (
+        <section class="more" slot="after" aria-labelledby="videos">
+          <h2 id="videos" data-keepout>
+            Videos about it
+          </h2>
+          <Videos videos={d.videos} />
+        </section>
+      )
+    }
+    {
+      d.gallery.length > 0 && (
+        <section class="more" slot="after" aria-labelledby="more-photos">
+          <h2 id="more-photos" data-keepout>
+            More photos
+          </h2>
+          <div data-keepout>
+            <Gallery items={d.gallery.map((photo) => ({ src: photo.src, alt: photo.alt }))} rows="short" />
+          </div>
+          <Lightbox />
+        </section>
+      )
+    }
+  </Detail>
+</Base>
+
+<style>
+  .more {
+    margin-top: var(--space-6);
+  }
+  .more h2 {
+    margin: 0 0 var(--space-3);
+    font: 700 var(--step-2) / 1.15 var(--font-sans);
+    font-stretch: 112%;
+    letter-spacing: -0.015em;
+    color: var(--silk);
+  }
+</style>

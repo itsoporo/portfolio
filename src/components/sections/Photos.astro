@@ -1,0 +1,77 @@
+---
+import SectionHeading from '@/components/shell/SectionHeading.astro';
+import Gallery from '@/components/cards/Gallery.astro';
+import Lightbox from '@/components/cards/Lightbox.astro';
+import { getPhotos } from '@/lib/photos';
+
+const photos = getPhotos();
+const samples = photos.filter((p) => p.sample).length;
+---
+
+<section id="photos" class="section" data-section data-net="photos">
+  <div class="wrap">
+    <SectionHeading net="photos" count={photos.length} />
+    {
+      photos.length > 0 ? (
+        <div class="photos">
+          {samples > 0 && (
+            <p class="photos__note" data-keepout>
+              <span class="sample-tag">sample</span>
+              {samples === photos.length
+                ? 'These are generated placeholders. Add your own images to src/photos and delete the sample files.'
+                : 'Some of these are generated placeholders. Delete the sample files in src/photos when you no longer need them.'}
+            </p>
+          )}
+          {/* One pad for the whole block: a pad per thumbnail would bury the photos in copper. */}
+          <div class="photos__block" data-keepout data-net="photos">
+            <i
+              class="pad pad--tall photos__pad"
+              data-pad="card.photos.1"
+              data-net="photos"
+              data-dir="n"
+              data-link="sec.photos.out"
+              aria-hidden="true"
+            />
+            <Gallery
+              items={photos.map((p) => ({ src: p.src, alt: p.alt, caption: p.caption, label: p.ref }))}
+              rows="tall"
+            />
+          </div>
+          <Lightbox />
+        </div>
+      ) : (
+        <p class="empty" data-keepout>
+          Nothing here yet.
+        </p>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .photos {
+    margin-top: calc(var(--pitch) * 6);
+  }
+  .photos__note {
+    max-width: var(--measure);
+    margin: 0 0 calc(var(--pitch) * 5);
+    font-size: var(--step--1);
+    line-height: 1.5;
+    color: var(--silk-2);
+  }
+  .photos__note .sample-tag {
+    margin-right: var(--space-2);
+  }
+  .photos__block {
+    position: relative;
+  }
+  .photos__pad {
+    position: absolute;
+    top: -11px;
+    left: calc(var(--pitch) * 4);
+  }
+  .empty {
+    margin: var(--space-5) 0 0;
+    color: var(--silk-2);
+  }
+</style>
