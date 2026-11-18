@@ -1,0 +1,40 @@
+---
+import SectionHeading from '@/components/shell/SectionHeading.astro';
+import ModuleCard from '@/components/cards/ModuleCard.astro';
+import { getProjects } from '@/lib/work';
+
+const projects = await getProjects();
+---
+
+<section id="projects" class="section" data-section data-net="projects">
+  <div class="wrap">
+    <SectionHeading net="projects" count={projects.length} />
+    {
+      projects.length > 0 ? (
+        <div class="modules">
+          {projects.map(({ entry, n, ref }) => (
+            <ModuleCard entry={entry} n={n} designator={ref} />
+          ))}
+        </div>
+      ) : (
+        <p class="empty" data-keepout>
+          Nothing here yet.
+        </p>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  /* one project per row: each card is laid out across the page (see ModuleCard) */
+  .modules {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--pitch) * 6);
+    margin-top: calc(var(--pitch) * 6);
+  }
+  .empty {
+    margin: var(--space-5) 0 0;
+    color: var(--silk-2);
+  }
+</style>

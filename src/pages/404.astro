@@ -1,0 +1,55 @@
+---
+import Base from '@/layouts/Base.astro';
+import { href } from '@/lib/paths';
+---
+
+<Base title="Open circuit" description="This page is not on the board.">
+  <section class="open wrap">
+    <!-- schematic symbol for an open switch, printed in silk -->
+    <svg class="open__symbol" viewBox="0 0 240 64" width="240" height="64" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <path d="M4 44h76" />
+        <path d="M160 44h76" />
+        <path d="M86 41l62-30" />
+        <circle cx="86" cy="44" r="6" />
+        <circle cx="154" cy="44" r="6" />
+      </g>
+    </svg>
+    <p class="designator">404</p>
+    <h1 data-keepout="8">Open circuit</h1>
+    <p class="open__text" data-keepout="8">
+      This trace doesn't lead anywhere. The page you asked for isn't on the board, or it has moved.
+    </p>
+    <p class="open__action" data-keepout="8">
+      <a class="btn btn--gold" href={href('/')}>Back to the board</a>
+    </p>
+  </section>
+</Base>
+
+<style>
+  .open {
+    display: grid;
+    justify-items: start;
+    align-content: center;
+    min-height: min(70svh, 720px);
+    padding-block: var(--space-7);
+  }
+  .open__symbol {
+    margin-bottom: var(--space-4);
+    color: var(--silk-2);
+  }
+  h1 {
+    margin-top: var(--space-2);
+    font-size: clamp(2.6rem, 1rem + 7vw, 5.5rem);
+  }
+  .open__text {
+    max-width: 32em;
+    margin-top: var(--space-4);
+    font-size: var(--step-1);
+    line-height: 1.4;
+    color: var(--silk-2);
+  }
+  .open__action {
+    margin-top: var(--space-5);
+  }
+</style>

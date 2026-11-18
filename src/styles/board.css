@@ -1,0 +1,332 @@
+/*
+ * Board primitives: the small physical parts every component is built from.
+ * Shared by the shell and the content sections so the whole site reads as one board.
+ * See docs/DESIGN.md for when to use each.
+ */
+
+/* ---- Pad: exposed gold copper where a trace ends ------------------------ */
+.pad {
+  display: block;
+  flex: none;
+  width: 12px;
+  height: 7px;
+  border-radius: 1px;
+  background: linear-gradient(160deg, var(--gold-hi), var(--gold) 45%, var(--gold-lo));
+  /* soldermask opening around the copper */
+  box-shadow: 0 0 0 2px var(--mask-deep);
+}
+.pad--tall {
+  width: 7px;
+  height: 12px;
+}
+.pad--round {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--mask-deep) 0 27%, var(--gold-hi) 30%, var(--gold) 55%, var(--gold-lo) 100%);
+}
+.pad--test {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+/* ---- Component: a black epoxy package sitting on the board -------------- */
+.component {
+  position: relative;
+  color: var(--marking);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--component-hi) 90%, white) 0%, var(--component-hi) 12%, var(--component) 55%);
+  border: 1px solid var(--component-edge);
+  border-radius: var(--radius);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.05) inset,
+    0 10px 24px -12px rgb(0 0 0 / 0.65);
+}
+/* pin-1 indicator dot, top-left */
+.component--pin1::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--component) 60%, black);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+/* ---- Silkscreen --------------------------------------------------------- */
+.silk-box {
+  border: 1.5px solid var(--silk-3);
+  border-radius: 2px;
+}
+.designator {
+  font-family: var(--font-silk);
+  font-size: var(--step--2);
+  font-stretch: 87.5%;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--silk-2);
+  white-space: nowrap;
+}
+.silk {
+  font-family: var(--font-silk);
+  font-size: var(--step--1);
+  font-stretch: 87.5%;
+  letter-spacing: 0.01em;
+  color: var(--silk-2);
+}
+
+/* ---- Display module: what reading text is mounted on -------------------- */
+/*
+ * White text on a saturated green board is tiring to read at length. So any
+ * block of text a reader has to work through sits on a display module: a black
+ * dot-matrix panel in a moulded bezel, with its model number printed under the
+ * glass and a power LED in the corner. Text on it is set in the terminal face,
+ * warm white with amber for what matters, and types itself out the first time
+ * the panel comes into view (components/shell/typewriter.ts).
+ *
+ * Inside a panel the silkscreen tokens are re-pointed at the screen's colours
+ * and the type scale is stepped down a little (the terminal face is wide), so
+ * every component placed in one adapts by itself.
+ */
+/* Panels are numbered down the page. The hero's panel sits inside a size
+   container, which keeps its own count, so it is LCD1 and the rest follow. */
+body {
+  counter-reset: lcd 1;
+}
+.lcd {
+  --screen: #050607;
+  --ink: #ebe6d6;
+  --amber: #ffbf47;
+  --silk: var(--ink);
+  --silk-2: #a9a493;
+  --silk-3: rgb(235 230 214 / 0.2);
+  --text: #d9d4c4;
+  --mask: var(--screen);
+  --mask-deep: #000;
+  --signal: var(--amber);
+  --step--2: 0.8125rem;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.19rem;
+  --step-2: 1.42rem;
+  --step-3: 1.7rem;
+
+  counter-increment: lcd;
+  position: relative;
+  padding: var(--space-4);
+  color: var(--ink);
+  font-family: var(--font-silk);
+  font-size: var(--step-0);
+  /* the bezel: wider along the bottom, where the model number is printed */
+  border: 10px solid transparent;
+  border-bottom-width: 30px;
+  border-radius: 5px;
+  background:
+    /* the pixels that are off: a faint dot at every position */
+    radial-gradient(circle, rgb(255 255 255 / 0.055) 0 0.55px, transparent 1px) 0 0 / 3px 3px padding-box,
+    linear-gradient(var(--screen), var(--screen)) padding-box,
+    /* the power LED, bottom right */
+    radial-gradient(circle at calc(100% - 15px) calc(100% - 15px), #ffe3a0 0 1.5px, var(--amber) 2px 3px, rgb(255 191 71 / 0.25) 4px, transparent 7px)
+      border-box,
+    linear-gradient(180deg, #2c2f33, #191b1d 14%, #121314) border-box;
+  box-shadow:
+    inset 0 0 0 1px #000,
+    inset 0 2px 8px rgb(0 0 0 / 0.9),
+    0 0 0 1px #3d4046,
+    0 14px 26px -12px rgb(0 0 0 / 0.8);
+}
+/* the pixel grid: dark lines between the dots, over everything on the screen */
+.lcd::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(rgb(0 0 0 / 0.3) 1px, transparent 1px) 0 0 / 100% 3px,
+    linear-gradient(90deg, rgb(0 0 0 / 0.3) 1px, transparent 1px) 0 0 / 3px 100%;
+}
+/* the model number, printed on the bezel under the glass */
+.lcd::after {
+  content: 'LCD' counter(lcd) '   AG-12864A';
+  position: absolute;
+  left: 2px;
+  bottom: -22px;
+  font-family: var(--font-silk);
+  font-size: 0.6875rem;
+  font-stretch: 87.5%;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  white-space: nowrap;
+  color: #868b93;
+}
+/* Everything on the screen is in the terminal face, whatever the component asked for. */
+.lcd :is(h1, h2, h3, h4, h5, p, li, dt, dd, a, span, strong, em, time, b, code) {
+  font-family: var(--font-silk) !important;
+  font-stretch: 87.5% !important;
+  letter-spacing: 0 !important;
+}
+.lcd strong {
+  color: var(--amber);
+}
+.lcd ::selection {
+  color: var(--screen);
+  background: var(--amber);
+}
+/* the command that "printed" the panel */
+.lcd__cmd {
+  margin: 0 0 var(--space-3);
+  font-size: var(--step--1);
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--silk-2);
+  overflow-wrap: anywhere;
+}
+.lcd__cmd > b {
+  margin-right: 0.6em;
+  font-weight: 500;
+  color: var(--amber);
+}
+@media (max-width: 30em) {
+  .lcd {
+    padding: var(--space-3);
+    border-width: 7px 7px 26px;
+  }
+  .lcd::after {
+    bottom: -19px;
+  }
+}
+
+/* typing (see typewriter.ts): the text still to come is in place but not shown */
+.tw__off {
+  opacity: 0;
+}
+.tw--now > :first-child::after {
+  content: '';
+  position: absolute;
+  width: 0.58em;
+  height: 1.15em;
+  margin-left: 1px;
+  background: var(--amber);
+}
+/* A panel stays blank until its text is ready to type. If the script never
+   arrives, it shows itself. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .lcd:not([data-lcd]) > * {
+    visibility: hidden;
+    animation: lcd-failsafe 0.01s 4s forwards;
+  }
+}
+@keyframes lcd-failsafe {
+  to {
+    visibility: visible;
+  }
+}
+
+/* ---- Seven-segment digits (cards/Readout.astro) -------------------------- */
+.seg {
+  display: inline-block;
+  width: 0.72em;
+  height: 1.2em;
+  margin-inline: 0.02em;
+  vertical-align: -0.2em;
+  overflow: visible;
+  transform: skewX(-5deg);
+  fill: var(--amber, currentColor);
+}
+.seg--point {
+  width: 0.93em;
+}
+/* every segment is there; the ones that are off can just be made out */
+.seg > * {
+  opacity: 0.11;
+}
+.seg > .on {
+  opacity: 1;
+  filter: drop-shadow(0 0 1.2px rgb(255 191 71 / 0.55));
+}
+
+/* ---- Status LED: lights when its section's signal arrives --------------- */
+.led {
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 6px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--led) 22%, var(--mask-deep));
+  box-shadow: 0 0 0 2px var(--mask-deep);
+  transition:
+    background 0.25s var(--ease),
+    box-shadow 0.4s var(--ease);
+}
+/* Lit when the engine marks the section live. Without JS everything is lit. */
+[data-live] .led,
+html:not(.js) .led {
+  background: var(--led);
+  box-shadow:
+    0 0 0 2px var(--mask-deep),
+    0 0 10px 1px color-mix(in srgb, var(--led) 70%, transparent),
+    0 0 28px 6px color-mix(in srgb, var(--led) 28%, transparent);
+}
+
+/* ---- Actions ------------------------------------------------------------ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.7em 1.15em;
+  font: 600 var(--step-0) / 1 var(--font-sans);
+  font-stretch: 105%;
+  text-decoration: none;
+  border-radius: 2px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition:
+    background 0.18s var(--ease),
+    color 0.18s var(--ease),
+    border-color 0.18s var(--ease);
+}
+/* exposed copper */
+.btn--gold {
+  color: #1c1503;
+  background: linear-gradient(170deg, var(--gold-hi), var(--gold) 55%, var(--gold-lo) 130%);
+  box-shadow: 0 0 0 2px var(--mask-deep);
+}
+.btn--gold:hover {
+  background: linear-gradient(170deg, #fff6d4, var(--gold-hi) 60%, var(--gold));
+}
+/* silkscreen outline */
+.btn--silk {
+  color: var(--silk);
+  border-color: var(--silk-3);
+  background: transparent;
+}
+.btn--silk:hover {
+  border-color: var(--silk);
+  background: color-mix(in srgb, var(--silk) 8%, transparent);
+}
+
+/* ---- Marks sample content so it is never mistaken for real work --------- */
+.sample-tag {
+  display: inline-block;
+  padding: 0.3em 0.55em;
+  font-family: var(--font-silk);
+  font-size: var(--step--2);
+  font-stretch: 87.5%;
+  line-height: 1;
+  color: var(--mask-deep);
+  background: var(--silk);
+  border-radius: 1px;
+}
+
+/* ---- Focus -------------------------------------------------------------- */
+:where(a, button, [tabindex], summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+  border-radius: 2px;
+}

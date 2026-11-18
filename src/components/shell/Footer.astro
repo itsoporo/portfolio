@@ -1,0 +1,308 @@
+---
+// The footer is the contact section, drawn as a battery pack: BT1, a holder
+// with one cell per way to reach you. Each cell is a link. The cells sit in
+// series, so every other one faces the other way, the way they do in a real
+// holder. The pack's two solder tabs (card.contact.1 and .2) join the contact
+// net at sec.contact.out, so the last trace on the page ends on the thing to
+// click.
+import { site, type ContactLink } from '@/site';
+import SectionHeading from './SectionHeading.astro';
+
+const contact: readonly ContactLink[] = site.contact;
+const year = new Date().getFullYear();
+const repoUrl = site.repoUrl;
+---
+
+<footer id="contact" class="section contact" data-section data-net="contact" aria-labelledby="contact-title">
+  <div class="wrap">
+    <SectionHeading net="contact" count={contact.length} />
+
+    <div class="contact__row">
+      <div class="pack component" data-keepout data-net="contact">
+        <span class="pack__tabs" aria-hidden="true">
+          <i class="pad pad--tall" data-pad="card.contact.1" data-net="contact" data-dir="n" data-link="sec.contact.out"></i>
+          <b class="designator">+</b>
+          <i class="pad pad--tall" data-pad="card.contact.2" data-net="contact" data-dir="n" data-link="sec.contact.out"></i>
+          <b class="designator">&minus;</b>
+        </span>
+
+        <p class="pack__marking" aria-hidden="true">
+          <span>BT1</span>
+          <span>{contact.length} cells in series</span>
+        </p>
+
+        <ul class="cells">
+          {
+            contact.map((c, i) => (
+              <li class:list={['bay', { 'bay--flip': i % 2 === 1 }]}>
+                <span class="bay__spring" aria-hidden="true" />
+                <a class="cell" href={c.url} rel={c.url.startsWith('http') ? 'noopener me' : undefined}>
+                  <span class="cell__ref" aria-hidden="true">B{i + 1}</span>
+                  <span class="cell__text">
+                    <span class="cell__label">{c.label}</span>
+                    <span class="cell__value">{c.value}</span>
+                    {c.sample && <span class="sample-tag">sample</span>}
+                  </span>
+                  <span class="cell__plus" aria-hidden="true">+</span>
+                </a>
+                <span class="bay__nub" aria-hidden="true" />
+                <span class="bay__plate" aria-hidden="true" />
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <p class="colophon" data-keepout>
+        <span class="designator">{site.name} {year}</span>
+        <span>
+          This board routes its own traces in your browser.{repoUrl && <>{' '}<a href={repoUrl} rel="noopener" data-net-quiet>Read the source</a>.</>}
+        </span>
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .contact {
+    padding-bottom: var(--space-6);
+  }
+  .contact__row {
+    display: grid;
+    gap: var(--space-5);
+    align-items: end;
+  }
+
+  /* ---- BT1: the holder ---- */
+  .pack {
+    --cell-h: 4.1rem;
+    position: relative;
+    width: min(100%, 37rem);
+    padding: var(--space-3) var(--space-3) var(--space-3);
+    border-radius: 4px;
+    /* a moulded tray: darker in the bays than on the rim */
+    background: linear-gradient(145deg, var(--component-hi), var(--component) 40%);
+  }
+  /* the two solder tabs the leads come in on */
+  .pack__tabs {
+    position: absolute;
+    top: -8px;
+    left: calc(var(--pitch) * 4);
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .pack__tabs .designator {
+    margin-right: calc(var(--pitch) * 2);
+    transform: translateY(-13px);
+    font-size: var(--step--1);
+    font-weight: 500;
+    color: var(--silk-2);
+  }
+  /* moulded into the plastic, like a part number */
+  .pack__marking {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin: var(--space-2) var(--space-1) var(--space-3);
+    font-family: var(--font-silk);
+    font-size: var(--step--2);
+    font-stretch: 87.5%;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    color: var(--marking-2);
+  }
+
+  .cells {
+    display: grid;
+    gap: 9px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* One bay: spring at the cell's flat end, contact plate at its nub. */
+  .bay {
+    display: flex;
+    align-items: center;
+    padding: 5px 6px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--component) 55%, black);
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.05),
+      0 2px 5px rgb(0 0 0 / 0.6) inset;
+  }
+  .bay--flip {
+    flex-direction: row-reverse;
+  }
+  /* a coil spring seen from the side, squeezed by the cell */
+  .bay__spring {
+    flex: none;
+    width: 17px;
+    height: calc(var(--cell-h) * 0.5);
+    background: repeating-linear-gradient(90deg, #c9cdd3 0 2px, #6f757d 2px 3px, transparent 3px 5.5px);
+    clip-path: polygon(0 0, 100% 22%, 100% 78%, 0 100%);
+  }
+  .bay--flip .bay__spring {
+    clip-path: polygon(100% 0, 0 22%, 0 78%, 100% 100%);
+  }
+  /* the cell's positive nub, and the plate it presses on */
+  .bay__nub {
+    flex: none;
+    width: 6px;
+    height: calc(var(--cell-h) * 0.34);
+    border-radius: 0 2px 2px 0;
+    background: linear-gradient(180deg, #7d838b, #f0f2f4 35%, #b9bec5 70%, #6b7178);
+  }
+  .bay--flip .bay__nub {
+    border-radius: 2px 0 0 2px;
+  }
+  .bay__plate {
+    flex: none;
+    width: 4px;
+    height: calc(var(--cell-h) * 0.62);
+    border-radius: 1px;
+    background: linear-gradient(180deg, #8d939b, #e6e9ec 40%, #9da3ab);
+  }
+
+  /* ---- A cell: the link itself ---- */
+  .cell {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    min-height: var(--cell-h);
+    color: #1c1503;
+    text-decoration: none;
+    border-radius: 5px;
+    /* a cylinder lit from above: dark shoulder, bright band, body, dark belly */
+    background: linear-gradient(
+      180deg,
+      #7a5d1c 0%,
+      var(--gold-lo) 7%,
+      var(--gold-hi) 21%,
+      var(--gold) 40%,
+      var(--gold) 64%,
+      var(--gold-lo) 90%,
+      #5f4914 100%
+    );
+    box-shadow: 0 3px 6px rgb(0 0 0 / 0.55);
+    overflow: hidden;
+    transition: filter 0.18s var(--ease);
+  }
+  .bay--flip .cell {
+    flex-direction: row-reverse;
+  }
+  .cell:hover,
+  .cell:focus-visible {
+    filter: brightness(1.09) saturate(1.06);
+  }
+  .cell:focus-visible {
+    outline-offset: 4px;
+  }
+  .cell__ref {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.3rem;
+    font-family: var(--font-silk);
+    font-size: var(--step--2);
+    font-stretch: 87.5%;
+    color: rgb(28 21 3 / 0.62);
+  }
+  .cell__text {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: center;
+    gap: 0 var(--space-3);
+    min-width: 0;
+    padding: var(--space-2) var(--space-2);
+  }
+  .cell__label {
+    font-size: var(--step-1);
+    font-weight: 800;
+    font-stretch: 120%;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+  }
+  .cell__value {
+    min-width: 0;
+    font-weight: 500;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-decoration-color: rgb(28 21 3 / 0.4);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.18em;
+  }
+  .cell:hover .cell__value {
+    text-decoration-color: currentColor;
+  }
+  .cell :global(.sample-tag) {
+    align-self: center;
+  }
+  /* the dark band every cell has at its positive end */
+  .cell__plus {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    font-family: var(--font-silk);
+    font-size: var(--step-0);
+    font-weight: 500;
+    line-height: 1;
+    color: var(--gold-hi);
+    background: linear-gradient(180deg, #050506 0%, #2a2d31 21%, #17191c 45%, #0b0c0d 100%);
+  }
+
+  .colophon {
+    display: grid;
+    gap: var(--space-1);
+    max-width: 30em;
+    font-size: var(--step--1);
+    color: var(--silk-2);
+  }
+  .colophon a {
+    display: inline-block;
+    padding-block: 0.55em; /* a taller target for a thumb */
+    color: var(--silk);
+    text-underline-offset: 0.2em;
+  }
+
+  /* phones: smaller type so an address stays on one line inside its cell */
+  @media (max-width: 30em) {
+    .pack {
+      padding-inline: var(--space-2);
+    }
+    .cell__ref {
+      width: 1.7rem;
+    }
+    .cell__plus {
+      width: 1.5rem;
+    }
+    .cell__text {
+      padding-inline: var(--space-1);
+    }
+    .cell__label {
+      font-size: var(--step-0);
+    }
+    .cell__value {
+      font-size: var(--step--1);
+    }
+  }
+  @media (min-width: 900px) {
+    .contact__row {
+      grid-template-columns: minmax(0, 37rem) minmax(0, 1fr);
+    }
+    .colophon {
+      justify-self: end;
+      text-align: right;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cell {
+      transition: none;
+    }
+  }
+</style>

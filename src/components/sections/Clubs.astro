@@ -1,0 +1,51 @@
+---
+import SectionHeading from '@/components/shell/SectionHeading.astro';
+import RoleEntry from '@/components/cards/RoleEntry.astro';
+import { getClubs } from '@/lib/work';
+
+const roles = await getClubs();
+---
+
+<section id="clubs" class="section" data-section data-net="clubs">
+  <div class="wrap">
+    <SectionHeading net="clubs" count={roles.length} />
+    {
+      roles.length > 0 ? (
+        <ol class="run">
+          {roles.map(({ entry, n, ref }) => (
+            <RoleEntry entry={entry} n={n} designator={ref} />
+          ))}
+        </ol>
+      ) : (
+        <p class="empty" data-keepout>
+          Nothing here yet.
+        </p>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .run {
+    position: relative;
+    display: grid;
+    gap: calc(var(--pitch) * 4);
+    margin: calc(var(--pitch) * 6) 0 0;
+    padding: 0 0 var(--space-3);
+    list-style: none;
+  }
+  /* The rail: a silkscreen line through the centre of each role's pad. */
+  .run::before {
+    content: '';
+    position: absolute;
+    top: 7px;
+    bottom: 0;
+    left: 5.25px;
+    width: 1.5px;
+    background: var(--silk-3);
+  }
+  .empty {
+    margin: var(--space-5) 0 0;
+    color: var(--silk-2);
+  }
+</style>

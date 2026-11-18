@@ -1,0 +1,42 @@
+{
+  "sample-01.jpg": {
+    "alt": "Placeholder artwork: a pale sun over layered green hills.",
+    "caption": "Sample image. Replace it with a photo and say where it was taken.",
+    "sample": true
+  },
+  "sample-02.jpg": {
+    "alt": "Placeholder artwork: blue, white, and orange arcs sweeping from one corner.",
+    "caption": "Sample image. A portrait photo keeps its shape in the gallery.",
+    "sample": true
+  },
+  "sample-03.jpg": {
+    "alt": "Placeholder artwork: a grid of quarter circles in green, gold, orange, and black.",
+    "caption": "Sample image. Square photos work too.",
+    "sample": true
+  },
+  "sample-04.jpg": {
+    "alt": "Placeholder artwork: a yellow sun setting into purple waves.",
+    "caption": "Sample image. Captions are optional, so add one only when it says something.",
+    "sample": true
+  },
+  "sample-05.jpg": {
+    "alt": "Placeholder artwork: overlapping cream, rust, and black discs on an orange field.",
+    "caption": "Sample image. Files are shown in filename order, so number them to set the sequence.",
+    "sample": true
+  },
+  "sample-06.jpg": {
+    "alt": "Placeholder artwork: a white moon over dark blue ridges.",
+    "caption": "Sample image. Write the alt text for someone who cannot see the picture.",
+    "sample": true
+  },
+  "sample-07.jpg": {
+    "alt": "Placeholder artwork: green and black columns with an orange disc above them.",
+    "caption": "Sample image. Delete the sample files once your own photos are in the folder.",
+    "sample": true
+  },
+  "sample-08.jpg": {
+    "alt": "Placeholder artwork: an orange half sun with gold rays over a black horizon.",
+    "caption": "Sample image. Drop any image into src/photos and it appears here.",
+    "sample": true
+  }
+}

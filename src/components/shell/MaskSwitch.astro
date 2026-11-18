@@ -1,0 +1,114 @@
+---
+// Picks the soldermask colour. The choice is stored under localStorage "mask"
+// and restored before first paint by the inline script in Base.astro.
+// Each swatch takes its colours from tokens.css through data-mask-scope.
+const masks = [
+  { id: 'green', label: 'Green' },
+  { id: 'purple', label: 'Purple' },
+  { id: 'blue', label: 'Blue' },
+  { id: 'black', label: 'Black' },
+];
+---
+
+<fieldset class="mask" data-mask-switch>
+  <legend class="visually-hidden">Soldermask colour</legend>
+  {
+    masks.map((m) => (
+      <label class="mask__opt" title={`${m.label} soldermask`}>
+        <input class="visually-hidden" type="radio" name="soldermask" value={m.id} checked={m.id === 'green'} />
+        <span class="mask__chip" data-mask-scope={m.id} aria-hidden="true" />
+        <span class="visually-hidden">{m.label}</span>
+      </label>
+    ))
+  }
+</fieldset>
+
+<script>
+  const KEY = 'mask';
+  const MASKS = ['green', 'purple', 'blue', 'black'];
+  const root = document.documentElement;
+  const inputs = [...document.querySelectorAll<HTMLInputElement>('[data-mask-switch] input')];
+
+  const current = () => root.dataset.mask ?? 'green';
+
+  function apply(mask: string) {
+    if (!MASKS.includes(mask)) mask = 'green';
+    if (mask === 'green') delete root.dataset.mask;
+    else root.dataset.mask = mask;
+    for (const input of inputs) input.checked = input.value === mask;
+    // browser chrome follows the board
+    const colour = getComputedStyle(root).getPropertyValue('--mask').trim();
+    if (colour) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colour);
+  }
+
+  apply(current());
+
+  for (const input of inputs) {
+    input.addEventListener('change', () => {
+      if (!input.checked) return;
+      apply(input.value);
+      try {
+        localStorage.setItem(KEY, input.value);
+      } catch {
+        // private mode: the choice just lasts for this page
+      }
+    });
+  }
+
+  // keep other open tabs in step
+  window.addEventListener('storage', (e) => {
+    if (e.key === KEY) apply(e.newValue ?? 'green');
+  });
+</script>
+
+<style>
+  .mask {
+    display: flex;
+    width: var(--switch-w);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* The switch does nothing without JavaScript, so it is not offered. */
+  :global(html:not(.js)) .mask {
+    visibility: hidden;
+  }
+  .mask__opt {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 1;
+    height: 44px; /* a full touch target */
+    cursor: pointer;
+  }
+  /* A soldermask sample chip: a coupon of that mask with one trace and one pad on it. */
+  .mask__chip {
+    width: 26px;
+    height: 18px;
+    border-radius: 2px;
+    border: 1px solid var(--trace);
+    background:
+      radial-gradient(circle at 15px 50%, var(--gold-hi) 0 1px, var(--gold) 1.5px 2.6px, transparent 3.2px),
+      linear-gradient(var(--trace), var(--trace)) 0 50% / 13px 2px no-repeat,
+      var(--mask);
+    box-shadow: 0 0 0 1px var(--mask-deep);
+    transition: transform 0.15s var(--ease);
+  }
+  .mask__opt:hover .mask__chip {
+    transform: translateY(-1px);
+  }
+  input:checked + .mask__chip {
+    outline: 1.5px solid var(--silk);
+    outline-offset: 2px;
+  }
+  input:focus-visible + .mask__chip {
+    outline: 2px solid var(--signal);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mask__chip {
+      transition: none;
+    }
+  }
+</style>

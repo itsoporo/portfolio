@@ -1,0 +1,117 @@
+---
+/**
+ * Thumbnails in justified rows: every image keeps its own aspect ratio and
+ * each row is filled edge to edge. Each thumbnail is a plain link to the large
+ * image, so it works without JavaScript; <Lightbox> upgrades those links.
+ */
+import { Image, getImage } from 'astro:assets';
+import { FULL_WIDTH, type GalleryItem } from '@/lib/gallery';
+
+interface Props {
+  items: GalleryItem[];
+  /** Target row height. "tall" for the photo section, "short" for a project's extra photos. */
+  rows?: 'tall' | 'short';
+}
+
+const { items, rows = 'tall' } = Astro.props;
+
+const prepared = await Promise.all(
+  items.map(async (item) => {
+    const width = Math.min(item.src.width, FULL_WIDTH);
+    const height = Math.round((item.src.height * width) / item.src.width);
+    const full = await getImage({ src: item.src, width, format: 'webp', quality: 82 });
+    const ratio = item.src.width / item.src.height;
+    return { ...item, full, width, height, ratio };
+  }),
+);
+---
+
+<ul class:list={['gallery', `gallery--${rows}`]}>
+  {
+    prepared.map((item) => (
+      <li class="gallery__item" style={`--ar: ${item.ratio.toFixed(4)}`}>
+        <a
+          class="gallery__link"
+          href={item.full.src}
+          data-lightbox-item
+          data-w={item.width}
+          data-h={item.height}
+          data-caption={item.caption}
+          data-label={item.label}
+        >
+          <Image
+            src={item.src}
+            alt={item.alt}
+            widths={[240, 400, 640, 960]}
+            sizes={`(min-width: 64em) ${Math.round(item.ratio * 300)}px, (min-width: 40em) ${Math.round(item.ratio * 240)}px, ${Math.min(Math.round(item.ratio * 200), 340)}px`}
+            loading="lazy"
+          />
+        </a>
+        {item.label && <span class="designator gallery__label">{item.label}</span>}
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .gallery {
+    --row: 7.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* soaks up the spare width so a short last row is not blown up to fill the line */
+  .gallery::after {
+    content: '';
+    flex: 1000 1 0;
+  }
+  .gallery__item {
+    flex: var(--ar) 1 calc(var(--ar) * var(--row));
+    min-width: 0;
+  }
+  .gallery__link {
+    display: block;
+    aspect-ratio: var(--ar);
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--component);
+    box-shadow:
+      0 0 0 1px var(--mask-deep),
+      0 10px 18px -12px rgb(0 0 0 / 0.7);
+    cursor: zoom-in;
+  }
+  .gallery__link :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: filter 0.18s var(--ease);
+  }
+  .gallery__link:hover :global(img) {
+    filter: brightness(1.08) contrast(1.03);
+  }
+  .gallery__label {
+    display: block;
+    margin-top: 6px;
+  }
+
+  @media (min-width: 40em) {
+    .gallery {
+      --row: 11rem;
+    }
+    .gallery--short {
+      --row: 9rem;
+    }
+  }
+  @media (min-width: 64em) {
+    .gallery--tall {
+      --row: 14rem;
+    }
+    .gallery--short {
+      --row: 11rem;
+    }
+  }
+</style>

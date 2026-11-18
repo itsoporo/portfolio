@@ -1,0 +1,511 @@
+---
+/*
+ * Board engine test harness. A synthetic page that exercises the whole DOM
+ * contract in docs/ARCHITECTURE.md without depending on the site's layout or
+ * components. Not linked from anywhere and not indexed.
+ *
+ *   /lab/            the board
+ *   /lab/?dump       also prints the measured scene as JSON (for offline routing tests)
+ *   /lab/?nointro    skip the route-in animation
+ *   /lab/?hl=builds  start with a net highlighted
+ *   /lab/?tall       stretch the page to ~9000px (routing time on a long board)
+ *   /lab/?bare       hide the control panel (for screenshots)
+ *   /lab/?mask=blue  start on another soldermask
+ *   /lab/?probe      force the cursor probe on (headless browsers report no fine pointer)
+ *   /lab/?clearance=1  keep a free track between traces
+ */
+import '@fontsource-variable/archivo/standard.css';
+import '@fontsource-variable/martian-mono/standard.css';
+import '@/styles/tokens.css';
+import '@/styles/board.css';
+
+type Side = 'n' | 'w';
+const nets: { id: string; label: string; blurb: string; cards: number[]; cols: number; side: Side; des: string }[] = [
+  { id: 'websites', label: 'Websites', blurb: 'Sites and web apps, designed, built, and shipped.', cards: [232, 232, 232], cols: 3, side: 'n', des: 'U' },
+  { id: 'builds', label: 'Builds', blurb: 'Physical projects: wired, printed, soldered, machined.', cards: [200, 200, 240, 240], cols: 2, side: 'w', des: 'M' },
+  { id: 'clubs', label: 'Club work', blurb: 'Teams and clubs, and what I did there.', cards: [136, 136], cols: 1, side: 'w', des: 'J' },
+  { id: 'photos', label: 'Photos', blurb: 'Photography, shot for fun.', cards: [248, 248, 248, 248], cols: 4, side: 'n', des: 'D' },
+  { id: 'contact', label: 'Contact', blurb: 'The fastest ways to reach me.', cards: [96, 96, 96], cols: 3, side: 'n', des: 'P' },
+];
+// Bus pads leave the chip in the order the traces must nest in the spine:
+// the longest run (last section) sits on the outside.
+const busOrder = [...nets].reverse();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Board lab</title>
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+  <body>
+    <div data-board>
+      <div class="board-content">
+        <header class="lab-nav wrap">
+          <a class="lab-logo" href="#top" data-keepout>AG</a>
+          <nav aria-label="Sections">
+            {
+              nets.map((n) => (
+                <a href={`#${n.id}`} data-net={n.id} data-keepout>
+                  {n.label}
+                  <i class="pad pad--tall" data-pad={`nav.${n.id}`} data-net={n.id} data-dir="s" data-link={`u1.${n.id}.nav`} aria-hidden="true" />
+                </a>
+              ))
+            }
+          </nav>
+        </header>
+
+        <section class="lab-hero wrap" id="top">
+          <div class="lab-hero-copy" data-keepout>
+            <h1>Axel Garcia</h1>
+            <p>A synthetic page for the routing engine. Everything here is a keepout or a pad; the copper is routed for this viewport.</p>
+            <div class="lab-actions">
+              <a class="btn btn--gold" href="#websites" data-net="websites">See the work</a>
+              <a class="btn btn--silk" href="#contact" data-net="contact">Get in touch</a>
+            </div>
+          </div>
+          <div class="lab-chip component component--pin1" data-keepout>
+            <div class="lab-chip-pads lab-chip-pads--top">
+              {nets.map((n) => <i class="pad pad--tall" data-pad={`u1.${n.id}.nav`} data-net={n.id} data-dir="n" aria-hidden="true" />)}
+            </div>
+            <span class="designator">U1</span>
+            <strong>AG</strong>
+            <span class="lab-chip-part">BUILDER-01</span>
+            <div class="lab-chip-pads lab-chip-pads--bottom">
+              {busOrder.map((n) => <i class="pad pad--tall" data-pad={`u1.${n.id}.bus`} data-net={n.id} data-dir="s" aria-hidden="true" />)}
+            </div>
+          </div>
+        </section>
+
+        {
+          nets.map((n) => (
+            <section id={n.id} class="lab-section wrap" data-section data-net={n.id}>
+              <header class="lab-heading" data-keepout>
+                <i class="pad lab-pad-in" data-pad={`sec.${n.id}.in`} data-net={n.id} data-dir="w" data-link={`u1.${n.id}.bus`} aria-hidden="true" />
+                <div class="lab-heading-title">
+                  <span class="led" aria-hidden="true" />
+                  <h2>{n.label}</h2>
+                  <span class="designator">{n.des}1–{n.des}{n.cards.length}</span>
+                </div>
+                <p>{n.blurb}</p>
+                <i class="pad pad--tall lab-pad-out" data-pad={`sec.${n.id}.out`} data-net={n.id} data-dir="s" aria-hidden="true" />
+              </header>
+              <div class={`lab-cards lab-cards--${n.cols}`}>
+                {
+                  n.cards.map((h, i) => (
+                    <article class="component component--pin1 lab-card" data-keepout data-net={n.id} tabindex="0" style={`min-height:${h}px`}>
+                      <i
+                        class={`pad ${n.side === 'n' ? 'pad--tall lab-pad-n' : 'lab-pad-w'}`}
+                        data-pad={`card.${n.id}.${i + 1}`}
+                        data-net={n.id}
+                        data-dir={n.side}
+                        data-link={`sec.${n.id}.out`}
+                        aria-hidden="true"
+                      />
+                      <span class="designator">{n.des}{i + 1}</span>
+                      <h3>Sample {n.label.toLowerCase()} item {i + 1}</h3>
+                      <p>Card body. Traces must never run under this.</p>
+                    </article>
+                  ))
+                }
+              </div>
+            </section>
+          ))
+        }
+        <p class="lab-foot wrap"><span class="silk" data-keepout>End of board</span></p>
+      </div>
+    </div>
+
+    <aside class="lab-panel" aria-label="Lab controls">
+      <output id="lab-stats">routing…</output>
+      <div class="lab-row">
+        <button type="button" data-mask-set="">green</button>
+        <button type="button" data-mask-set="purple">purple</button>
+        <button type="button" data-mask-set="blue">blue</button>
+        <button type="button" data-mask-set="black">black</button>
+      </div>
+      <div class="lab-row">
+        {nets.map((n) => <button type="button" data-pulse={n.id}>{n.id.slice(0, 3)}</button>)}
+        <button type="button" id="lab-reroute">reroute</button>
+      </div>
+    </aside>
+    <pre id="lab-scene" hidden></pre>
+
+    <script>
+      import { initBoard, type BoardRoutedDetail } from '@/board';
+      import { measureScene, readPitch } from '@/board/scene';
+
+      const root = document.querySelector<HTMLElement>('[data-board]')!;
+      const stats = document.getElementById('lab-stats')!;
+      const params = new URLSearchParams(location.search);
+
+      let longest = 0;
+      try {
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries()) longest = Math.max(longest, e.duration);
+        }).observe({ type: 'longtask', buffered: true });
+      } catch {
+        /* longtask not supported */
+      }
+
+      // ?tall stretches the page to about 9000px to time routing on a long board; ?bare hides the panel
+      if (params.has('tall')) document.documentElement.classList.add('lab-tall');
+      if (params.has('bare')) document.documentElement.classList.add('lab-bare');
+
+      const mask = params.get('mask');
+      if (mask) document.documentElement.setAttribute('data-mask', mask);
+
+      root.addEventListener('board:routed', (e) => {
+        const d = (e as CustomEvent<BoardRoutedDetail>).detail;
+        const s = d.stats;
+        const text = () =>
+          `route ${s.ms}ms (worker) · main ${d.mainMs}ms · ${s.cols}×${s.rows} · ` +
+          `${s.routed} routed, ${s.failed} failed${s.failed ? ' [' + s.unrouted.join(' ') + ']' : ''} · ` +
+          `longest task ${Math.round(longest)}ms`;
+        stats.textContent = text();
+        setTimeout(() => (stats.textContent = text()), 2500);
+        document.documentElement.setAttribute('data-lab-routed', '');
+        if (params.has('dump')) {
+          const scene = measureScene(root, readPitch(root));
+          document.getElementById('lab-scene')!.textContent = JSON.stringify(scene);
+        }
+      });
+
+      const board = initBoard(root, {
+        intro: !params.has('nointro'),
+        probe: params.has('probe') ? true : undefined,
+        clearance: params.has('clearance') ? Number(params.get('clearance')) : undefined,
+      });
+      const hl = params.get('hl');
+      if (hl) board.highlight(hl);
+      // for poking at the engine from the console
+      (window as unknown as { board: typeof board }).board = board;
+
+      document.querySelectorAll<HTMLButtonElement>('[data-mask-set]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const v = b.dataset.maskSet;
+          if (v) document.documentElement.setAttribute('data-mask', v);
+          else document.documentElement.removeAttribute('data-mask');
+        }),
+      );
+      document.querySelectorAll<HTMLButtonElement>('[data-pulse]').forEach((b) =>
+        b.addEventListener('click', () => board.pulse(b.dataset.pulse!)),
+      );
+      document.getElementById('lab-reroute')!.addEventListener('click', () => board.reroute());
+    </script>
+
+    <style is:global>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--mask);
+        color: var(--silk);
+        font-family: var(--font-sans);
+        font-size: var(--step-0);
+        line-height: 1.6;
+      }
+      [data-board] {
+        position: relative;
+        overflow: clip;
+      }
+      .board-content {
+        position: relative;
+        z-index: 2;
+      }
+      .wrap {
+        max-width: var(--page-max);
+        margin-inline: auto;
+        padding-left: calc(var(--gutter) + var(--spine));
+        padding-right: var(--gutter);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      /* nav */
+      .lab-nav {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding-top: 20px;
+        padding-bottom: 28px;
+      }
+      .lab-logo {
+        font: 800 1.25rem/1 var(--font-sans);
+        font-stretch: 125%;
+        color: var(--gold);
+        text-decoration: none;
+        padding: 6px 0;
+      }
+      .lab-nav nav {
+        display: flex;
+        gap: clamp(10px, 2.4vw, 40px);
+      }
+      .lab-nav nav a {
+        position: relative;
+        padding: 6px 2px 10px;
+        font-size: clamp(0.72rem, 0.5rem + 0.9vw, 0.95rem);
+        font-weight: 500;
+        color: var(--silk);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .lab-nav nav a .pad {
+        position: absolute;
+        left: 50%;
+        bottom: -8px;
+        margin-left: -3.5px;
+      }
+
+      /* hero */
+      .lab-hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: clamp(32px, 6vw, 96px);
+        align-items: center;
+        padding-top: 56px;
+        padding-bottom: 104px;
+      }
+      .lab-hero-copy {
+        max-width: 640px;
+        padding: 4px 0;
+      }
+      .lab-hero-copy h1 {
+        font-size: clamp(2.8rem, 1rem + 7vw, 6.5rem);
+        font-weight: 800;
+        font-stretch: 125%;
+        letter-spacing: -0.02em;
+        line-height: 0.92;
+        color: var(--gold);
+      }
+      .lab-hero-copy p {
+        margin-top: 24px;
+        max-width: 46ch;
+        color: var(--silk-2);
+      }
+      .lab-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 32px;
+      }
+      .lab-chip {
+        width: 232px;
+        height: 232px;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 6px;
+      }
+      .lab-chip strong {
+        font: 800 3.4rem/1 var(--font-sans);
+        font-stretch: 125%;
+        color: var(--marking);
+      }
+      .lab-chip .designator,
+      .lab-chip-part {
+        font-family: var(--font-silk);
+        font-size: var(--step--2);
+        color: var(--marking-2);
+      }
+      .lab-chip-pads {
+        position: absolute;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: center;
+        gap: 17px;
+      }
+      .lab-chip-pads--top {
+        top: -7px;
+      }
+      .lab-chip-pads--bottom {
+        bottom: -7px;
+      }
+
+      /* sections */
+      .lab-section {
+        padding-block: var(--space-7);
+      }
+      .lab-heading {
+        position: relative;
+        width: fit-content;
+        max-width: 100%;
+        padding: 4px 0 14px 18px;
+      }
+      .lab-heading-title {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .lab-heading h2 {
+        font-size: var(--step-4);
+        font-weight: 800;
+        font-stretch: 125%;
+        letter-spacing: -0.02em;
+        line-height: 0.92;
+      }
+      .lab-heading p {
+        margin-top: 10px;
+        color: var(--silk-2);
+      }
+      .lab-pad-in {
+        position: absolute;
+        left: -6px;
+        top: 20px;
+      }
+      .lab-pad-out {
+        position: absolute;
+        left: 18px;
+        bottom: -6px;
+      }
+      .lab-cards {
+        display: grid;
+        gap: 40px;
+        margin-top: 56px;
+      }
+      .lab-cards--1 {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 760px;
+      }
+      .lab-cards--2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .lab-cards--3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .lab-cards--4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .lab-card {
+        padding: 30px 20px 20px 24px;
+      }
+      .lab-card h3 {
+        margin-top: 10px;
+        font-size: var(--step-1);
+        font-weight: 700;
+        line-height: 1.15;
+        color: #eef0f2;
+      }
+      .lab-card p {
+        margin-top: 8px;
+        font-size: var(--step--1);
+        color: var(--marking-2);
+      }
+      .lab-card .designator {
+        color: var(--marking-2);
+      }
+      .lab-pad-n {
+        position: absolute;
+        top: -7px;
+        left: 28px;
+      }
+      .lab-pad-w {
+        position: absolute;
+        left: -7px;
+        top: 28px;
+      }
+      .lab-foot {
+        padding-top: 24px;
+        padding-bottom: 120px;
+      }
+
+      /* controls: fixed, so not part of the board */
+      .lab-panel {
+        position: fixed;
+        right: 12px;
+        bottom: 12px;
+        z-index: 10;
+        max-width: min(560px, calc(100vw - 24px));
+        padding: 10px 12px;
+        font: 11px/1.5 var(--font-silk);
+        color: var(--marking);
+        background: color-mix(in srgb, var(--component) 92%, transparent);
+        border: 1px solid var(--component-edge);
+        border-radius: 3px;
+      }
+      .lab-panel output {
+        display: block;
+      }
+      .lab-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .lab-panel button {
+        font: inherit;
+        color: inherit;
+        background: var(--component-hi);
+        border: 1px solid var(--component-edge);
+        border-radius: 2px;
+        padding: 2px 8px;
+        cursor: pointer;
+      }
+
+      .lab-bare .lab-panel {
+        display: none;
+      }
+      .lab-tall .lab-card {
+        min-height: 640px !important;
+      }
+      .lab-tall .lab-section {
+        padding-block: 240px;
+      }
+
+      @media (max-width: 860px) {
+        .lab-hero {
+          grid-template-columns: minmax(0, 1fr);
+          /* room under the chip for the whole bus to turn towards the spine */
+          gap: 88px;
+          padding-top: 40px;
+          padding-bottom: 72px;
+        }
+        .lab-chip {
+          order: -1;
+          width: 168px;
+          height: 168px;
+          justify-self: end;
+        }
+        .lab-chip strong {
+          font-size: 2.4rem;
+        }
+        .lab-chip-pads {
+          gap: 9px;
+        }
+        .lab-cards--2,
+        .lab-cards--3,
+        .lab-cards--4 {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .lab-section {
+          padding-block: 72px;
+        }
+        .lab-panel {
+          opacity: 0.9;
+        }
+      }
+      @media (max-width: 860px) and (min-width: 620px) {
+        .lab-cards--3,
+        .lab-cards--4 {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </body>
+</html>

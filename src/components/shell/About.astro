@@ -1,0 +1,296 @@
+---
+/**
+ * About: who this is, the facts a recruiter looks for, the skills, and the
+ * portrait. The portrait is DS1, a display made of 100 x 100 rotating panes
+ * (see panes.ts), wired to the main chip by its own small net, `disp`.
+ *
+ * The photo is src/assets/portrait.jpg. It is sampled down to one brightness
+ * value per pane while the site builds (build/art.mjs), so the browser never
+ * downloads the photo unless JavaScript is off.
+ */
+import { Image } from 'astro:assets';
+import pane from 'virtual:board-art/portrait';
+import portrait from '@/assets/portrait.jpg';
+import Readout from '@/components/cards/Readout.astro';
+import { about, site } from '@/site';
+
+const PANES = pane.size;
+const WIRES = 4;
+const panes = pane.data;
+
+const flags: { portraitSample?: boolean } = about;
+const alt = flags.portraitSample
+  ? 'A stand-in portrait, drawn by a grid of rotating panes.'
+  : `Portrait of ${site.name}, drawn by a grid of rotating panes.`;
+---
+
+<section class="about section" id="about" aria-labelledby="about-title">
+  <div class="wrap about__grid">
+    <div class="about__copy">
+      <h2 class="about__title" id="about-title" data-keepout>About</h2>
+      <div class="about__sheet lcd" data-keepout>
+      <p class="lcd__cmd" aria-hidden="true"><b>$</b>cat about.txt</p>
+      <div class="about__text">
+        {about.paragraphs.map((text) => <p>{text}</p>)}
+      </div>
+      <dl class="about__facts">
+        {
+          about.facts.map((fact) => (
+            <div>
+              <dt>{fact.label}</dt>
+              <dd><Readout value={fact.value} /></dd>
+            </div>
+          ))
+        }
+      </dl>
+      </div>
+    </div>
+
+    <figure class="ds1" data-net="disp">
+      <div class="ds1__wires" aria-hidden="true">
+        {
+          Array.from({ length: WIRES }, (_, i) => (
+            <i
+              class="pad pad--tall"
+              data-pad={`ds1.${i + 1}`}
+              data-net="disp"
+              data-dir="n"
+              data-link={`u1.disp.${i + 1}`}
+            />
+          ))
+        }
+      </div>
+      <div class="ds1__frame component" data-keepout>
+        <canvas class="ds1__panes" role="img" aria-label={alt} data-panes={panes}></canvas>
+        <noscript>
+          <Image class="ds1__photo" src={portrait} alt={alt} width={520} height={520} />
+        </noscript>
+      </div>
+      <figcaption class="ds1__caption" data-keepout>
+        <span class="ds1__line">
+          <span class="designator">DS1</span>
+          {flags.portraitSample && <span class="sample-tag">sample</span>}
+          <span class="designator ds1__readout" data-panes-readout>{PANES} × {PANES}</span>
+        </span>
+        A mechanical mirror: 10,000 gold panes, each turned on its axle by its own motor. It sharpens as you
+        scroll. Point at it, or tap it, to see the motors.
+      </figcaption>
+    </figure>
+
+    <div class="about__skills">
+      <h3 class="about__subtitle" data-keepout>Skills</h3>
+      <div class="skills-panel lcd" data-keepout>
+      <p class="lcd__cmd" aria-hidden="true"><b>$</b>ls skills/</p>
+      <div class="skills">
+        {
+          about.skills.map((group) => (
+            <section class="skills__group">
+              <h4>{group.label}</h4>
+              <ul>
+                {group.skills.map((skill) => (
+                  <li>{skill}</li>
+                ))}
+              </ul>
+            </section>
+          ))
+        }
+      </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initPanes } from './panes';
+
+  const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-panes]');
+  if (canvas) initPanes(canvas, document.querySelector<HTMLElement>('[data-panes-readout]'));
+</script>
+
+<style>
+  .about {
+    padding-top: var(--space-5);
+  }
+  .about__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--pitch) * 7) calc(var(--pitch) * 9);
+  }
+
+  .about__copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* or the facts table sets the width */
+    gap: var(--space-4);
+    align-content: start;
+    min-width: 0;
+  }
+  .about__title {
+    width: fit-content;
+    font-size: var(--step-4);
+  }
+  .about__sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .about__sheet :global(.lcd__cmd) {
+    margin-bottom: calc(var(--space-1) * -1);
+  }
+  .about__text {
+    display: grid;
+    gap: var(--space-3);
+    max-width: var(--measure);
+    color: var(--text);
+  }
+  .about__text p:first-child {
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--amber);
+  }
+
+  /* the facts a recruiter scans for, as a small table */
+  .about__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+    column-gap: var(--space-5);
+    max-width: 44rem;
+    border-top: 1.5px solid var(--silk-3);
+  }
+  .about__facts div {
+    display: grid;
+    grid-template-columns: 5.25rem minmax(0, 1fr);
+    gap: var(--space-2);
+    align-items: baseline;
+    padding-block: 0.55rem;
+    border-bottom: 1.5px solid var(--silk-3);
+  }
+  .about__facts dt {
+    font-size: var(--step--1);
+    color: var(--silk-2);
+  }
+  .about__facts dd {
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--silk);
+  }
+
+  /* ---- DS1: the pane display ---- */
+  .ds1 {
+    display: grid;
+    gap: var(--space-3);
+    justify-self: start;
+    width: min(100%, 27rem);
+    min-width: 0;
+  }
+  /* the four wires down from the main chip land here */
+  .ds1__wires {
+    /* Only in the two-column layout, where DS1 sits under the chip. Stacked,
+       the wires would have to cross the whole page to get here. */
+    display: none;
+    gap: calc(var(--pitch) * 2 - 7px);
+    /* under the left-hand legs of the chip above, so the wires drop straight down */
+    justify-content: flex-start;
+    padding-left: 24%;
+    margin-bottom: calc(var(--space-3) * -1 - 3px);
+    position: relative;
+    z-index: 1;
+  }
+  .ds1__frame {
+    padding: 10px;
+    border-radius: 2px;
+  }
+  .ds1__panes {
+    cursor: zoom-in;
+    touch-action: pan-y; /* a tap magnifies; a drag still scrolls the page */
+  }
+  .ds1__panes,
+  .ds1 :global(.ds1__photo) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    background: #050606;
+  }
+  .ds1 :global(.ds1__photo) {
+    object-fit: cover;
+    filter: grayscale(1) sepia(0.55) saturate(1.5) contrast(1.05);
+  }
+  .ds1__caption {
+    display: grid;
+    gap: var(--space-2);
+    max-width: 30em;
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--silk-2);
+  }
+  .ds1__line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .ds1__line .designator {
+    font-size: var(--step--1);
+    color: var(--silk);
+  }
+  .ds1__readout {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- Skills ---- */
+  .about__subtitle {
+    font-size: var(--step-2);
+    line-height: 1;
+  }
+  .skills {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+    gap: var(--space-4) var(--space-5);
+  }
+  .skills-panel {
+    margin-top: var(--space-4);
+  }
+  .skills__group {
+    border-top: 1.5px solid var(--silk-3);
+    padding-top: var(--space-3);
+  }
+  .about__subtitle {
+    width: fit-content;
+  }
+  .skills__group h4 {
+    font: 600 var(--step--1) / 1.3 var(--font-sans);
+    font-stretch: 100%;
+    letter-spacing: 0;
+    color: var(--amber);
+  }
+  .skills__group ul {
+    display: grid;
+    gap: 0.3rem;
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .skills__group li {
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--silk);
+  }
+
+  @media (min-width: 900px) {
+    .ds1__wires {
+      display: flex;
+    }
+    .about__grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+      align-items: start;
+    }
+    .ds1 {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+    }
+    .about__skills {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

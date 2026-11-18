@@ -1,0 +1,239 @@
+/*
+ * Reset, base typography, page layout, and the quiet dressing that makes the
+ * surface read as a physical board. Tokens live in tokens.css, shared parts
+ * (.pad .component .designator .led .btn) in board.css.
+ */
+
+:root {
+  /* Nav geometry. The nav and its pad rail (Nav.astro) are laid out from these. */
+  --nav-h: 96px; /* height of the header where it sits at the top of the page */
+  --nav-stuck-h: 48px; /* how much of it stays on screen once you scroll: a full touch target */
+  --nav-pitch: 104px; /* width of one pin in the nav's pin header */
+  --switch-w: 176px; /* width of the soldermask switch: four 44px touch targets on a phone */
+}
+@media (max-width: 24em) {
+  :root {
+    --switch-w: 160px; /* 40px targets on the narrowest phones, to leave room for the name */
+  }
+}
+@media (min-width: 800px) {
+  :root {
+    --nav-h: 60px;
+    --nav-stuck-h: 60px;
+    --switch-w: 136px;
+  }
+}
+@media (min-width: 1100px) {
+  :root {
+    --nav-pitch: 134px;
+  }
+}
+
+/* ---- Reset -------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  /* The size everything else is measured in. It follows the reader's own
+     browser setting (100% is whatever they chose) and grows a little with the
+     width of the screen, so text is not small on a large or dense display. */
+  font-size: clamp(100%, 92% + 0.27vw, 112.5%);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--mask);
+  /* in-page links land below the sticky nav */
+  scroll-padding-top: calc(var(--nav-stuck-h) + var(--space-4));
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: var(--mask);
+  color: var(--silk);
+  font-family: var(--font-sans);
+  font-size: var(--step-0);
+  font-stretch: 100%;
+  font-weight: 400;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-wrap: break-word;
+  transition: background-color 0.3s var(--ease);
+}
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote,
+dl,
+dd {
+  margin: 0;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.02em;
+  line-height: 0.92;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+img,
+video {
+  height: auto;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+::selection {
+  color: #1c1503;
+  background: var(--gold);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Skip link: silkscreen label that drops in from the top edge on focus. */
+.skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 100;
+  padding: 0.65em 1em;
+  font-weight: 600;
+  color: var(--mask-deep);
+  background: var(--silk);
+  border-radius: 2px;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* ---- The board ---------------------------------------------------------- */
+/*
+ * Engine contract (docs/ARCHITECTURE.md): [data-board] is the positioned root,
+ * the engine injects its svg (z 0) and canvas (z 1) into it, and all content
+ * sits above them in .board-content.
+ */
+[data-board] {
+  position: relative;
+  min-height: 100svh;
+  overflow-x: clip;
+  /* glass weave of the FR-4 showing faintly through the mask, and the
+     slight gloss a real mask has under a bench lamp */
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.016) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.05) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 70vh at 78% 0, color-mix(in srgb, var(--mask-rise) 55%, transparent), transparent 70%);
+  /* routed edge of the board: a dark cut line, then the mask pulling back */
+  box-shadow:
+    inset 0 0 0 1px var(--mask-deep),
+    inset 0 0 0 3px color-mix(in srgb, var(--mask-rise) 45%, transparent);
+}
+.board-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+.board-content > main {
+  flex: 1;
+}
+
+/* Contract with the sections: keep these two class names and what they mean. */
+/* .wrap: the page column. Leaves the left --spine channel clear for the bus. */
+.wrap {
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-left: calc(var(--gutter) + var(--spine));
+  padding-right: var(--gutter);
+}
+/* .section: vertical rhythm between the page sections. */
+.section {
+  padding-block: clamp(var(--space-6), 9vw, var(--space-7));
+}
+
+/* ---- Dressing: the few fixed features of the bare board ----------------- */
+/* Only where the outer gutters are wide enough to hold them without touching
+   the --spine channel or the content. */
+.board-dressing {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .board-dressing {
+    display: block;
+  }
+}
+/* Unplated mounting hole: you see the bench through it. */
+.board-hole {
+  position: absolute;
+  top: calc(var(--nav-h) + 22px);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #050606 0 62%, #1b1e1f 100%);
+  /* drilled edge, then the copper-free ring the fab keeps around a hole */
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 0 0 6px var(--mask-deep),
+    0 0 0 7px color-mix(in srgb, var(--mask-rise) 60%, transparent);
+}
+.board-hole--l {
+  left: calc((var(--gutter) - 22px) / 2);
+}
+.board-hole--r {
+  right: calc((var(--gutter) - 22px) / 2);
+}
+/* Board ident, printed up the right-hand edge the way fabs place it. */
+.board-rev {
+  position: absolute;
+  top: calc(var(--nav-h) + 72px);
+  right: calc((var(--gutter) - 11px) / 2);
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+
+/* The skip link moves focus here; the outline would wrap the whole page. */
+main:focus {
+  outline: none;
+}

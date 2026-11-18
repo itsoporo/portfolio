@@ -1,0 +1,124 @@
+---
+/**
+ * YouTube videos of or about a project. Each one is a plain link until it is
+ * clicked; then the player loads in its place. Nothing is requested from
+ * YouTube before that, and without JavaScript the links simply open YouTube.
+ */
+interface Props {
+  videos: { title: string; url: string; by?: string }[];
+}
+
+const { videos } = Astro.props;
+
+/** The video id from a watch, short, or youtu.be link. */
+function videoId(url: string): string | null {
+  const u = new URL(url);
+  if (u.hostname === 'youtu.be') return u.pathname.slice(1) || null;
+  if (u.pathname.startsWith('/shorts/')) return u.pathname.split('/')[2] ?? null;
+  return u.searchParams.get('v');
+}
+---
+
+<ul class="videos">
+  {
+    videos.map((video) => (
+      <li class="video component" data-keepout>
+        <a class="video__link" href={video.url} rel="noopener" data-video={videoId(video.url)} data-title={video.title}>
+          <span class="video__play" aria-hidden="true" />
+          <span class="video__title">{video.title}</span>
+          {video.by && <span class="video__by">{video.by} on YouTube</span>}
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<script>
+  // Swap a clicked link for the player. Modified clicks (new tab) are left alone.
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[data-video]');
+    const id = link?.dataset.video;
+    if (!link || !id) return;
+    event.preventDefault();
+
+    const frame = document.createElement('iframe');
+    frame.className = 'video__frame';
+    frame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
+    frame.title = link.dataset.title ?? 'Video';
+    frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    link.replaceWith(frame);
+    frame.focus();
+  });
+</script>
+
+<style>
+  .videos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: calc(var(--pitch) * 4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .video {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+  .video__link {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: var(--space-1);
+    height: 100%;
+    padding: var(--space-4);
+    color: var(--marking);
+    text-decoration: none;
+  }
+  /* the play mark: a gold pad with the triangle cut out of it */
+  .video__play {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 36px;
+    margin-bottom: auto;
+    border-radius: 2px;
+    background: linear-gradient(170deg, var(--gold-hi), var(--gold) 55%, var(--gold-lo) 130%);
+    transition: transform 0.18s var(--ease);
+  }
+  .video__play::before {
+    content: '';
+    margin-left: 3px;
+    border-block: 8px solid transparent;
+    border-left: 13px solid #1c1503;
+  }
+  .video__link:hover .video__play {
+    transform: scale(1.06);
+  }
+  .video__title {
+    font-weight: 650;
+    font-stretch: 108%;
+    line-height: 1.25;
+    color: #f1f2f4;
+    text-wrap: balance;
+  }
+  .video__by {
+    font-family: var(--font-silk);
+    font-size: var(--step--2);
+    font-stretch: 87.5%;
+    color: var(--marking-2);
+  }
+  .video :global(.video__frame) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .video__play {
+      transition: none;
+    }
+  }
+</style>
