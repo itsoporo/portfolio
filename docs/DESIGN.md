@@ -57,7 +57,9 @@ Borrow these only where they carry real information:
 - **LED** next to a section title shows that its net is live.
 - **Battery pack** (`BT1`) in the footer is the contact section: one cell per
   way to reach you, in a holder with springs and contact plates, wired in
-  series so every other cell faces the other way.
+  series so every other cell faces the other way. A contact that people paste
+  elsewhere (the email address) has a tactile switch at the end of its bay
+  that copies it; the plunger shows a tick when it has.
 - **Pin-1 dot** on components.
 
 Section headings are plain words ("Websites", "Projects"), not jokes. The board

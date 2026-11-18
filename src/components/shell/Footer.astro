@@ -4,7 +4,8 @@
 // series, so every other one faces the other way, the way they do in a real
 // holder. The pack's two solder tabs (card.contact.1 and .2) join the contact
 // net at sec.contact.out, so the last trace on the page ends on the thing to
-// click.
+// click. A contact with `copy: true` also gets a tactile switch at the end of
+// its bay that copies the address.
 import { site, type ContactLink } from '@/site';
 import SectionHeading from './SectionHeading.astro';
 
@@ -34,22 +35,47 @@ const repoUrl = site.repoUrl;
         <ul class="cells">
           {
             contact.map((c, i) => (
-              <li class:list={['bay', { 'bay--flip': i % 2 === 1 }]}>
+              <li class:list={['bay', { 'bay--flip': i % 2 === 1, 'bay--copy': c.copy }]}>
                 <span class="bay__spring" aria-hidden="true" />
                 <a class="cell" href={c.url} rel={c.url.startsWith('http') ? 'noopener me' : undefined}>
                   <span class="cell__ref" aria-hidden="true">B{i + 1}</span>
                   <span class="cell__text">
                     <span class="cell__label">{c.label}</span>
-                    <span class="cell__value">{c.value}</span>
+                    <span class="cell__value">
+                      {/* an address may break after the @, never in the middle of a word */}
+                      {c.value.includes('@') ? (
+                        <>
+                          {c.value.slice(0, c.value.indexOf('@') + 1)}
+                          <wbr />
+                          {c.value.slice(c.value.indexOf('@') + 1)}
+                        </>
+                      ) : (
+                        c.value
+                      )}
+                    </span>
                   </span>
                   <span class="cell__plus" aria-hidden="true">+</span>
                 </a>
                 <span class="bay__nub" aria-hidden="true" />
                 <span class="bay__plate" aria-hidden="true" />
+                {c.copy && (
+                  <button type="button" class="copy" data-copy={c.value} aria-label={`Copy ${c.value}`} title="Copy">
+                    <span class="copy__cap">
+                      <svg class="copy__icon" viewBox="0 0 20 20" aria-hidden="true">
+                        <rect x="7" y="7" width="9" height="10" rx="1.5" />
+                        <path d="M4.5 13V4.5a1.5 1.5 0 0 1 1.5-1.5h6.5" />
+                      </svg>
+                      <svg class="copy__done" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M4.5 10.5l3.7 3.7 7.3-8" />
+                      </svg>
+                    </span>
+                  </button>
+                )}
               </li>
             ))
           }
         </ul>
+        <span class="visually-hidden" role="status" data-copy-status></span>
       </div>
 
       <p class="colophon" data-keepout>
@@ -61,6 +87,52 @@ const repoUrl = site.repoUrl;
     </div>
   </div>
 </footer>
+
+<script>
+  // The copy switch: put the address on the clipboard and show a tick for a moment.
+  const status = document.querySelector<HTMLElement>('[data-copy-status]');
+
+  const write = async (text: string): Promise<boolean> => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // no clipboard permission, or not a secure page: the old way
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly', '');
+      field.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.append(field);
+      field.select();
+      let ok = false;
+      try {
+        // deprecated, but still the only way without clipboard permission
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      field.remove();
+      return ok;
+    }
+  };
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-copy]')) {
+    let timer = 0;
+    button.addEventListener('click', async () => {
+      const text = button.dataset.copy ?? '';
+      if (!(await write(text))) return;
+      button.dataset.copied = '';
+      button.title = 'Copied';
+      if (status) status.textContent = `Copied ${text}`;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        delete button.dataset.copied;
+        button.title = 'Copy';
+        if (status) status.textContent = '';
+      }, 1800);
+    });
+  }
+</script>
 
 <style>
   .contact {
@@ -252,6 +324,83 @@ const repoUrl = site.repoUrl;
     background: linear-gradient(180deg, #050506 0%, #2a2d31 21%, #17191c 45%, #0b0c0d 100%);
   }
 
+  /* ---- The copy switch: a tactile push button at the end of the bay ---- */
+  .copy {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-inline: 7px 1px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    cursor: pointer;
+    /* the stamped steel frame */
+    background: linear-gradient(150deg, #eef0f3, #a4aab2 45%, #6f757d);
+    box-shadow:
+      0 0 0 1px #000,
+      0 2px 4px rgb(0 0 0 / 0.6);
+  }
+  .bay--flip .copy {
+    margin-inline: 1px 7px;
+  }
+  /* the plunger */
+  .copy__cap {
+    display: grid;
+    place-items: center;
+    width: 74%;
+    height: 74%;
+    border-radius: 50%;
+    color: var(--gold-hi);
+    background: radial-gradient(circle at 35% 30%, #3a3e44, #121416 70%);
+    box-shadow:
+      0 0 0 1px #000,
+      0 2px 3px rgb(0 0 0 / 0.7);
+    transition:
+      transform 0.08s var(--ease),
+      box-shadow 0.08s var(--ease),
+      color 0.18s var(--ease);
+  }
+  .copy__cap svg {
+    grid-area: 1 / 1;
+    width: 62%;
+    height: 62%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: opacity 0.15s var(--ease);
+  }
+  .copy__done {
+    opacity: 0;
+    stroke-width: 2.2;
+  }
+  .copy:hover .copy__cap {
+    color: #fff;
+  }
+  /* pressed: the plunger goes down */
+  .copy:active .copy__cap {
+    transform: scale(0.92);
+    box-shadow:
+      0 0 0 1px #000,
+      0 0 2px rgb(0 0 0 / 0.9) inset;
+  }
+  .copy[data-copied] .copy__cap {
+    color: var(--signal);
+  }
+  .copy[data-copied] .copy__icon {
+    opacity: 0;
+  }
+  .copy[data-copied] .copy__done {
+    opacity: 1;
+  }
+  /* it needs the script, so without it the switch is not fitted */
+  :global(html:not(.js)) .copy {
+    display: none;
+  }
+
   .colophon {
     display: grid;
     gap: var(--space-1);
@@ -286,6 +435,24 @@ const repoUrl = site.repoUrl;
     .cell__value {
       font-size: var(--step--1);
     }
+    /* the switch takes room from its cell, so the cell gives up its number */
+    .bay--copy .cell__ref {
+      display: none;
+    }
+    .bay--copy .cell__text {
+      padding-left: var(--space-2);
+    }
+    .copy {
+      margin-inline: 5px 0;
+    }
+    .bay--flip .copy {
+      margin-inline: 0 5px;
+    }
+  }
+  @media (max-width: 24em) {
+    .bay--copy .cell__value {
+      font-size: var(--step--2);
+    }
   }
   @media (min-width: 900px) {
     .contact__row {
@@ -297,7 +464,9 @@ const repoUrl = site.repoUrl;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .cell {
+    .cell,
+    .copy__cap,
+    .copy__cap svg {
       transition: none;
     }
   }

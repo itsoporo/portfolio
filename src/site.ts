@@ -9,6 +9,8 @@ export interface ContactLink {
   /** What is shown, e.g. the handle or address. */
   value: string;
   url: string;
+  /** Adds a push button beside the cell that copies `value`. For an address people paste elsewhere. */
+  copy?: boolean;
 }
 
 export interface SkillGroup {
@@ -34,7 +36,7 @@ export const site = {
   /** Where this site's source lives. Linked in the footer small print. Leave empty to hide the link. */
   repoUrl: 'https://github.com/itsoporo/portfolio',
   contact: [
-    { label: 'Email', value: 'axelgarcia38@tamu.edu', url: 'mailto:axelgarcia38@tamu.edu' },
+    { label: 'Email', value: 'axelgarcia38@tamu.edu', url: 'mailto:axelgarcia38@tamu.edu', copy: true },
     { label: 'LinkedIn', value: 'axel-garcia-07b842352', url: 'https://www.linkedin.com/in/axel-garcia-07b842352/' },
     { label: 'GitHub', value: 'itsoporo', url: 'https://github.com/itsoporo' },
   ] satisfies ContactLink[],

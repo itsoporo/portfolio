@@ -14,7 +14,8 @@ result that is not true.
   font's outlines at build time, so changing `name` is all it takes (restart
   `npm run dev` to see it). Each
   contact entry becomes a cell in the battery pack at the bottom of the page;
-  two to four fit best.
+  two to four fit best. Add `copy: true` to an entry to give it a button that
+  copies its `value` (the email address has one).
 - `about`: the paragraphs, the facts table, and the skill groups in the About
   section. The portrait is `src/assets/portrait.jpg`: replace the file to
   change it (roughly square, face near the middle).
