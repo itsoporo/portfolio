@@ -63,7 +63,7 @@
 
       label.textContent = a.dataset.label ?? '';
       label.hidden = !a.dataset.label;
-      count.textContent = `${index + 1} of ${items.length}`;
+      count.textContent = items.length > 1 ? `${index + 1} of ${items.length}` : '';
       caption.textContent = a.dataset.caption ?? '';
       if (items.length > 1) {
         preload(index + 1);
@@ -111,6 +111,10 @@
 </script>
 
 <style>
+  /* .btn sets its own display, so a hidden control has to be hidden explicitly */
+  .lightbox [hidden] {
+    display: none;
+  }
   .lightbox {
     --bar: 5.5rem;
     width: 100vw;
