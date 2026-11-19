@@ -3,6 +3,7 @@
  * (see board.css in this folder), so a mask theme change needs no JS.
  */
 
+import type { Part } from './parts';
 import type { BoardPlan } from './types';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -71,6 +72,33 @@ function viasD(vias: ArrayLike<number>, r: number): string {
   return d;
 }
 
+/** All the parts' pads as one path: rectangles and discs. */
+function padsD(parts: Part[]): string {
+  let d = '';
+  for (const part of parts) {
+    for (let i = 0; i < part.pads.length; i += 4) {
+      const [cx, cy, w, h] = [part.pads[i], part.pads[i + 1], part.pads[i + 2], part.pads[i + 3]];
+      d += `M${fmt(cx - w / 2)} ${fmt(cy - h / 2)}h${fmt(w)}v${fmt(h)}h${fmt(-w)}z`;
+    }
+    for (let i = 0; i < part.discs.length; i += 3) d += circleD(part.discs[i], part.discs[i + 1], part.discs[i + 2]);
+  }
+  return d;
+}
+
+function circleD(cx: number, cy: number, r: number): string {
+  return `M${fmt(cx - r)} ${fmt(cy)}a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(r * 2)} 0a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(-r * 2)} 0z`;
+}
+
+/** Silkscreen: outlines and rings of every part in one path. */
+function silkD(parts: Part[]): string {
+  let d = '';
+  for (const part of parts) {
+    for (const line of part.silk) d += polylineD(line);
+    for (let i = 0; i < part.rings.length; i += 3) d += circleD(part.rings[i], part.rings[i + 1], part.rings[i + 2]);
+  }
+  return d;
+}
+
 function esc(s: string): string {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 }
@@ -82,10 +110,24 @@ export function boardMarkup(plan: BoardPlan, intro: IntroTiming | null): string 
   // filler: all traces in one path, all vias in another
   let fill = '';
   for (const p of plan.filler.paths) fill += polylineD(p);
+  const parts = plan.filler.parts ?? [];
+  for (const part of parts) for (const st of part.stubs) fill += polylineD(st);
+  const partVias = parts.flatMap((part) => part.vias);
   const fillerStyle = intro ? ` style="--board-d:${Math.round(intro.fillerAt)}ms"` : '';
   out += `<g class="board-filler"${fillerStyle}>`;
   if (fill) out += `<path class="board-fill" d="${fill}"/>`;
-  if (plan.filler.vias.length) out += `<path class="board-via" d="${viasD(plan.filler.vias, VIA_R)}"/>`;
+  if (plan.filler.vias.length || partVias.length) {
+    out += `<path class="board-via" d="${viasD([...plan.filler.vias, ...partVias], VIA_R)}"/>`;
+  }
+  // components: copper pads, then the silkscreen over them
+  if (parts.length) {
+    out += `<path class="board-pad" d="${padsD(parts)}"/>`;
+    out += `<path class="board-silk" d="${silkD(parts)}"/>`;
+    for (const part of parts) {
+      const [x, y, anchor] = part.tag;
+      out += `<text class="board-ref" x="${fmt(x)}" y="${fmt(y)}"${anchor ? ' text-anchor="end"' : ' text-anchor="middle"'}>${esc(part.ref)}</text>`;
+    }
+  }
   out += '</g>';
 
   // real nets, grouped so highlighting is one attribute

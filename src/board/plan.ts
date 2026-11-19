@@ -31,6 +31,7 @@
 import { DEFAULT_FILLER_OPTIONS, generateFiller, hashSeed, openness, type FillerOptions } from './filler';
 import { fitPath, polylineLength, projectOnPolyline, roundPoints, simplify, toPx } from './geometry';
 import { growChamfers } from './chamfer';
+import type { Part } from './parts';
 import { Grid, HALO, HEADING, KEEPOUT, RESV, TRACE } from './grid';
 import { DEFAULT_ROUTER_OPTIONS, Router, type RouterOptions } from './router';
 import type { BoardPlan, PadSpec, Scene, Trace } from './types';
@@ -462,6 +463,7 @@ export function planBoard(scene: Scene, options: PlanOptions = {}): BoardPlan {
     filler: {
       paths: fill.paths.map((p) => toPx(p, pitch)),
       vias: toPx(fill.vias, pitch),
+      parts: fill.parts.map((part) => partToPx(part, pitch)),
     },
     stats: {
       ms: Math.round((now() - t0) * 10) / 10,
@@ -536,3 +538,19 @@ export function fillerMask(grid: Grid, gap: number): Uint8Array {
 }
 
 export type { PadSpec };
+
+/** A part from cell units (corner to corner) to board px. */
+function partToPx(part: Part, pitch: number): Part {
+  const scale = (v: number[]) => v.map((n) => Math.round(n * pitch * 100) / 100);
+  return {
+    ref: part.ref,
+    pads: scale(part.pads),
+    discs: scale(part.discs),
+    silk: part.silk.map(scale),
+    rings: scale(part.rings),
+    // stubs and vias are in cell indices, like the rest of the filler
+    stubs: part.stubs.map((st) => toPx(st, pitch)),
+    vias: toPx(part.vias, pitch),
+    tag: [Math.round(part.tag[0] * pitch * 100) / 100, Math.round(part.tag[1] * pitch * 100) / 100, part.tag[2]],
+  };
+}

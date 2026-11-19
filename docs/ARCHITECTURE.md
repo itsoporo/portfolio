@@ -132,7 +132,8 @@ grid.ts      the routing grid and keepout marking
 router.ts    A* maze router
 geometry.ts  polyline helpers: simplify, length, projection
 chamfer.ts   lengthens corner chamfers where there is room
-filler.ts    decorative unconnected copper
+filler.ts    decorative unconnected copper, and where the parts go
+parts.ts     decorative footprints (R/C, SOT, SOIC, QFP, header, crystal, test point)
 plan.ts      scene -> routed traces + filler (pure; runs in worker.ts)
 render.ts    static copper as one SVG
 light.ts     pulses and the cursor probe on one canvas
@@ -152,6 +153,11 @@ changing the engine.
   next, which is what makes parallel bundles appear on their own.
 - **Filler.** After the real nets, seeded random walkers draw decorative
   unconnected traces and vias in the space that is left, at lower contrast.
+  It also places small decorative parts (`parts.ts`): pads, silkscreen outline
+  and a reference such as `R21`, with fan-out stubs and vias on some pads. They
+  only use free cells, are numbered from 21 so they never repeat a real
+  designator, and are seeded per tile like the traces. `board-pad`, `board-silk`
+  and `board-ref` in `engine.css` style them.
 - **Render.** Static copper is one SVG, coloured by CSS variables so mask themes
   switch instantly. Light (pulses, the glow near the cursor) is drawn on a
   viewport-sized canvas so nothing reflows.

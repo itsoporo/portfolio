@@ -110,10 +110,29 @@ describe('filler', () => {
     expect(top(fa.paths).length).toBeGreaterThan(0);
   });
 
+  it('places parts only on free cells, with unique references', () => {
+    const b = board();
+    const f = generateFiller(b, COLS, ROWS, { seed: 7 });
+    expect(f.parts.length).toBeGreaterThan(3);
+    const refs = f.parts.map((p) => p.ref);
+    expect(new Set(refs).size).toBe(refs.length);
+    for (const part of f.parts) {
+      expect(part.pads.length + part.discs.length).toBeGreaterThan(0);
+      for (let i = 0; i < part.pads.length; i += 4) {
+        const x = Math.floor(part.pads[i]);
+        const y = Math.floor(part.pads[i + 1]);
+        expect(b[y * COLS + x]).toBe(0);
+      }
+      for (let i = 0; i < part.discs.length; i += 3) {
+        expect(b[Math.floor(part.discs[i + 1]) * COLS + Math.floor(part.discs[i])]).toBe(0);
+      }
+    }
+  });
+
   it('produces nothing at zero density or on a full board', () => {
     expect(generateFiller(board(), COLS, ROWS, { seed: 1, density: 0 }).paths).toEqual([]);
     const full = new Uint8Array(COLS * ROWS).fill(1);
-    expect(generateFiller(full, COLS, ROWS, { seed: 1 })).toEqual({ paths: [], vias: [] });
+    expect(generateFiller(full, COLS, ROWS, { seed: 1 })).toEqual({ paths: [], vias: [], parts: [] });
   });
 });
 

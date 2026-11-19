@@ -10,6 +10,7 @@
 
 import { DX, DY } from './grid';
 import { simplify } from './geometry';
+import { footprint, layout, pickKind, type Part } from './parts';
 
 export interface FillerOptions {
   seed: number;
@@ -39,6 +40,8 @@ export interface FillerResult {
   paths: number[][];
   /** Via positions in cell coordinates: [x0, y0, x1, y1, ...]. */
   vias: number[];
+  /** Decorative components, in cell coordinates. */
+  parts: Part[];
 }
 
 /** Small, fast, seedable PRNG. */
@@ -103,7 +106,9 @@ export function generateFiller(
   const opts = { ...DEFAULT_FILLER_OPTIONS, ...options };
   const paths: number[][] = [];
   const vias: number[] = [];
-  if (opts.density <= 0 || cols < 4 || rows < 4) return { paths, vias };
+  const parts: Part[] = [];
+  const counts = new Map<string, number>();
+  if (opts.density <= 0 || cols < 4 || rows < 4) return { paths, vias, parts };
 
   const occ = blocked.slice();
   const open = openness(blocked, cols, rows);
@@ -354,6 +359,75 @@ export function generateFiller(
       return best;
     };
 
+    // ---- components: footprints with a few fan-out stubs ----
+    const wanted = Math.round((freeCells / 1600) * opts.density + rnd() * 0.9);
+    for (let n = 0; n < wanted; n++) {
+      const kind = pickKind(rnd());
+      const fp = footprint(kind, rnd());
+      const upright = rnd() < 0.4;
+      const w = upright ? fp.h : fp.w;
+      const h = upright ? fp.w : fp.h;
+      let placed = false;
+      for (let attempt = 0; attempt < 14 && !placed; attempt++) {
+        const ox = 3 + Math.floor(rnd() * Math.max(1, cols - w - 6));
+        const oy = y0 + Math.floor(rnd() * Math.max(1, span - 1));
+        // the footprint, one cell of air all round and two where the reference is printed
+        const left = upright ? 3 : 1;
+        const top = upright ? 1 : 3;
+        let clear = true;
+        for (let y = oy - top; y < oy + h + 1 && clear; y++) {
+          for (let x = ox - left; x < ox + w + 1; x++) {
+            if (!free(x, y)) {
+              clear = false;
+              break;
+            }
+          }
+        }
+        if (!clear) continue;
+        placed = true;
+        // numbered from 21 so they never repeat a real part's reference (the hero chip has C1, C2, Y1)
+        const count = (counts.get(fp.prefix) ?? 20) + 1;
+        counts.set(fp.prefix, count);
+        const at = layout(fp, ox, oy, upright, `${fp.prefix}${count}`);
+        parts.push(at.part);
+
+        const cells: number[] = [];
+        for (let y = oy - top; y < oy + h + 1; y++) for (let x = ox - left; x < ox + w + 1; x++) cells.push(y * cols + x);
+        // stubs: a short run of copper out of some pads, ending in a via
+        for (const e of at.exits) {
+          if (rnd() >= at.fan) continue;
+          const len = 2 + Math.floor(rnd() * 4);
+          // footprint coordinates run corner to corner, cell indices centre to centre
+          const horizontal = e.dx !== 0;
+          const lane = Math.floor(horizontal ? e.y : e.x);
+          const first = horizontal
+            ? e.dx > 0 ? Math.ceil(e.x) : Math.floor(e.x) - 1
+            : e.dy > 0 ? Math.ceil(e.y) : Math.floor(e.y) - 1;
+          const run: number[] = [];
+          let tipX = 0;
+          let tipY = 0;
+          for (let k = 0; k < len; k++) {
+            const x = horizontal ? first + e.dx * k : lane;
+            const y = horizontal ? lane : first + e.dy * k;
+            if (!free(x, y)) break;
+            run.push(y * cols + x);
+            tipX = x;
+            tipY = y;
+          }
+          if (run.length < 2) continue;
+          // the stub keeps the pad's own centre line, so it leaves it dead straight
+          const ex = e.x - 0.5;
+          const ey = e.y - 0.5;
+          const tx = horizontal ? tipX : ex;
+          const ty = horizontal ? ey : tipY;
+          at.part.stubs.push([ex, ey, tx, ty]);
+          at.part.vias.push(tx, ty);
+          for (const c of run) cells.push(c);
+        }
+        claim(cells, gap);
+      }
+    }
+
     // ---- bundles and single traces ----
     const bundles = Math.round((freeCells / 300) * opts.density + rnd() * 0.8);
     for (let b = 0; b < bundles; b++) {
@@ -438,5 +512,5 @@ export function generateFiller(
     }
   }
 
-  return { paths, vias };
+  return { paths, vias, parts };
 }

@@ -5,6 +5,8 @@
 
 export type Dir = 'n' | 'e' | 's' | 'w';
 
+import type { Part } from './parts';
+
 /** A keepout rectangle in board px (origin: top-left of the board root). */
 export interface KeepoutRect {
   x: number;
@@ -63,6 +65,8 @@ export interface Trace {
 }
 
 export interface Filler {
+  /** Decorative components, with pads, outlines and references in board px. */
+  parts: Part[];
   /** Decorative polylines in board px. */
   paths: number[][];
   /** Via centres in board px: [x0, y0, x1, y1, ...]. */
