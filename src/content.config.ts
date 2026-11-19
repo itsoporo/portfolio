@@ -71,7 +71,8 @@ const projects = defineCollection({
 
 const clubs = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/clubs' }),
-  schema: z.object({
+  schema: ({ image }) =>
+    z.object({
     /** The employer, club, or team. */
     org: z.string(),
     /** Your role or title. */
@@ -88,6 +89,8 @@ const clubs = defineCollection({
     /** Concrete things you did or shipped. Lead with a verb. */
     highlights: z.array(z.string()).default([]),
     link: z.url().optional(),
+    /** A photo from the role, shown under the highlights and opened in the viewer. */
+    photo: z.object({ src: image(), alt: z.string(), caption: z.string().optional() }).optional(),
   }),
 });
 

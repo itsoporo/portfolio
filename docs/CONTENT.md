@@ -170,6 +170,15 @@ Leave out `end` for a role you still hold. Wrap a figure in two asterisks
 (`a class of **97 students**`) to set it bold; those are what a reader scans
 for.
 
+A role can carry one photo, shown under its highlights and opened in the viewer:
+
+```md
+photo:
+  src: ../../assets/roles/big-event-garage.jpg
+  alt: What the photo shows.
+  caption: Optional line printed under it.
+```
+
 ## Photos: `src/photos/`
 
 Drop image files into the folder. They appear in the Photos section in

@@ -9,7 +9,9 @@
  * out: "Mentor a class of **97** students".
  */
 import type { CollectionEntry } from 'astro:content';
+import { Image, getImage } from 'astro:assets';
 import Readout from './Readout.astro';
+import { FULL_WIDTH } from '@/lib/gallery';
 import { formatMonth } from '@/lib/dates';
 
 interface Props {
@@ -24,6 +26,10 @@ const { entry, n, designator } = Astro.props;
 const d = entry.data;
 const KIND = { work: 'Work', club: 'Club', volunteer: 'Volunteer' } as const;
 const oneOff = d.end === d.start;
+const photo = d.photo;
+const photoFull = photo
+  ? await getImage({ src: photo.src, width: Math.min(photo.src.width, FULL_WIDTH), format: 'webp', quality: 82 })
+  : undefined;
 
 /** Split "a **b** c" into plain and emphasised runs. */
 function runs(text: string): { text: string; strong: boolean }[] {
@@ -74,6 +80,24 @@ function runs(text: string): { text: string; strong: boolean }[] {
             <li>{runs(line).map((part) => (part.strong ? <strong>{part.text}</strong> : part.text))}</li>
           ))}
         </ul>
+      )
+    }
+    {
+      photo && photoFull && (
+        <figure class="role__photo">
+          <a
+            href={photoFull.src}
+            data-lightbox-item
+            data-lightbox-group="roles"
+            data-w={photoFull.options.width}
+            data-h={photoFull.options.height}
+            data-caption={photo.caption}
+            data-label={designator}
+          >
+            <Image src={photo.src} alt={photo.alt} widths={[400, 640, 900]} sizes="(min-width: 46em) 30rem, 90vw" loading="lazy" />
+          </a>
+          {photo.caption && <figcaption>{photo.caption}</figcaption>}
+        </figure>
       )
     }
   </article>
@@ -211,6 +235,38 @@ function runs(text: string): { text: string; strong: boolean }[] {
   /* the figures are what a reader is scanning for */
   .role__highlights strong {
     font-weight: 700;
+  }
+
+  /* above the display's pixel grid, which would otherwise screen the photo */
+  .role__photo {
+    position: relative;
+    z-index: 4;
+    margin: 0;
+    max-width: 30rem;
+  }
+  .role__photo a {
+    display: block;
+    overflow: hidden;
+    border-radius: 2px;
+    box-shadow:
+      0 0 0 1px var(--mask-deep),
+      0 10px 18px -12px rgb(0 0 0 / 0.7);
+    cursor: zoom-in;
+  }
+  .role__photo :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    transition: filter 0.18s var(--ease);
+  }
+  .role__photo a:hover :global(img) {
+    filter: brightness(1.08) contrast(1.03);
+  }
+  .role__photo figcaption {
+    margin-top: var(--space-2);
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--silk-2);
   }
 
   @media (min-width: 46em) {
