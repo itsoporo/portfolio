@@ -121,4 +121,26 @@ const cad = defineCollection({
     }),
 });
 
-export const collections = { websites, projects, clubs, cad };
+/**
+ * Video clips shown with the photos. Each is a short clip of something done
+ * live (a dance, a performance); the still is what the thumbnail shows, and the
+ * clip plays in the viewer.
+ */
+const clips = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/clips' }),
+  schema: ({ image }) =>
+    z.object({
+      /** Where and what, in a few words. Shown in the viewer. */
+      title: z.string(),
+      /** Describes the clip for people who cannot watch it. */
+      alt: z.string(),
+      /** A file in public/, e.g. "/media/cypher.mp4" (H.264 MP4, under about 15 MB). */
+      src: z.string().startsWith('/'),
+      /** The still shown before it plays. */
+      poster: image(),
+      /** Lower numbers appear first. */
+      order: z.number().default(100),
+    }),
+});
+
+export const collections = { websites, projects, clubs, cad, clips };

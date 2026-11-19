@@ -6,6 +6,7 @@
  */
 import { Image, getImage } from 'astro:assets';
 import { FULL_WIDTH, type GalleryItem } from '@/lib/gallery';
+import { href } from '@/lib/paths';
 
 interface Props {
   items: GalleryItem[];
@@ -38,8 +39,10 @@ const prepared = await Promise.all(
       <li class="gallery__item" style={`--ar: ${item.ratio.toFixed(4)}`}>
         <a
           class="gallery__link"
-          href={item.full.src}
-          data-lightbox-item
+          href={item.video ? href(item.video) : item.full.src}
+          data-lightbox-item={item.video ? 'video' : ''}
+          data-poster={item.video ? item.full.src : undefined}
+          data-alt={item.video ? item.alt : undefined}
           data-lightbox-group={group}
           data-w={item.width}
           data-h={item.height}
@@ -53,6 +56,7 @@ const prepared = await Promise.all(
             sizes={`(min-width: 64em) ${Math.round(item.ratio * 300)}px, (min-width: 40em) ${Math.round(item.ratio * 240)}px, ${Math.min(Math.round(item.ratio * 200), 340)}px`}
             loading="lazy"
           />
+          {item.video && <span class="gallery__play" aria-hidden="true" />}
         </a>
         {item.label && <span class="designator gallery__label">{item.label}</span>}
         {rows === 'large' && item.caption && <p class="gallery__caption">{item.caption}</p>}
@@ -81,6 +85,7 @@ const prepared = await Promise.all(
     min-width: 0;
   }
   .gallery__link {
+    position: relative;
     display: block;
     aspect-ratio: var(--ar);
     overflow: hidden;
@@ -100,6 +105,32 @@ const prepared = await Promise.all(
   }
   .gallery__link:hover :global(img) {
     filter: brightness(1.08) contrast(1.03);
+  }
+  /* a clip: a play mark in a gold ring */
+  .gallery__play {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  .gallery__play::before {
+    content: '';
+    grid-area: 1 / 1;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 50%;
+    background: rgb(8 9 10 / 0.72);
+    box-shadow:
+      0 0 0 2px var(--gold),
+      0 6px 16px rgb(0 0 0 / 0.6);
+  }
+  .gallery__play::after {
+    content: '';
+    grid-area: 1 / 1;
+    margin-left: 5px;
+    border-block: 0.58rem solid transparent;
+    border-left: 0.94rem solid var(--gold-hi);
   }
   .gallery__label {
     display: block;

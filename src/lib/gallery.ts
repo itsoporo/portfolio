@@ -9,6 +9,8 @@ export interface GalleryItem {
   caption?: string;
   /** Short code printed under the thumbnail and in the viewer, e.g. "D3". */
   label?: string;
+  /** A clip: `src` above is its still, and this is the file played in the viewer. */
+  video?: string;
 }
 
 /** The longest edge of the large image the viewer opens. */

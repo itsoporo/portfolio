@@ -1,18 +1,32 @@
 ---
 import SectionHeading from '@/components/shell/SectionHeading.astro';
 import Gallery from '@/components/cards/Gallery.astro';
+import { getCollection } from 'astro:content';
 import { getPhotos } from '@/lib/photos';
+import { designator } from '@/lib/work';
 
-const photos = getPhotos();
-// A handful of photos is shown large; a full set packs into rows.
-const rows = photos.length <= 2 ? 'large' : 'tall';
+// Photos first, then the clips, numbered on from the last photo.
+const stills = getPhotos();
+const clips = (await getCollection('clips')).sort((a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id));
+const items = [
+  ...stills.map((p) => ({ src: p.src, alt: p.alt, caption: p.caption, label: p.ref })),
+  ...clips.map((c, i) => ({
+    src: c.data.poster,
+    alt: c.data.alt,
+    caption: c.data.title,
+    label: designator('photos', stills.length + i + 1),
+    video: c.data.src,
+  })),
+];
+// A handful of pictures is shown large; a full set packs into rows.
+const rows = items.length <= 2 ? 'large' : 'tall';
 ---
 
 <section id="photos" class="section" data-section data-net="photos">
   <div class="wrap">
-    <SectionHeading net="photos" count={photos.length} />
+    <SectionHeading net="photos" count={items.length} />
     {
-      photos.length > 0 ? (
+      items.length > 0 ? (
         <div class="photos">
           {/* One pad for the whole block: a pad per thumbnail would bury the photos in copper. */}
           <div class="photos__block" data-keepout data-net="photos">
@@ -25,7 +39,7 @@ const rows = photos.length <= 2 ? 'large' : 'tall';
               aria-hidden="true"
             />
             <Gallery
-              items={photos.map((p) => ({ src: p.src, alt: p.alt, caption: p.caption, label: p.ref }))}
+              items={items}
               rows={rows}
               group="photos"
             />

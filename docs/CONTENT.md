@@ -123,6 +123,28 @@ video:
   sound, and `poster` is the still shown before it plays. With a clip, the clip
   is the picture on the card.
 
+## Video clips: `src/content/clips/`
+
+Short clips shown with the photos, after the last photo. The thumbnail is a
+still with a play mark, and the clip plays in the viewer.
+
+```md
+---
+title: First Friday in Bryan, freestyle cypher with FUSD
+alt: Describes the clip for people who cannot watch it.
+src: /media/first-friday-cypher.mp4
+poster: ../../assets/clips/first-friday-cypher.jpg
+order: 1
+---
+```
+
+- Put the file in `public/media/`. It must be an **H.264 MP4** (phone videos are
+  often H.265, which many browsers cannot play) and **under 25 MB**, which is
+  Cloudflare's limit for one file. Roughly 720p at 3 Mbit/s keeps a 40 second
+  clip near 15 MB.
+- `poster` is a still from the clip, kept in `src/assets/clips/`.
+- `order` sets the sequence, lowest first.
+
 ## Work and clubs: `src/content/clubs/`
 
 One file per role. These appear as one timeline, newest first, and do not get

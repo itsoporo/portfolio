@@ -151,7 +151,7 @@ export const nets: { id: NetId; label: string; short?: string; designator: strin
     id: 'photos',
     label: 'Photos',
     designator: 'D',
-    blurb: 'Moments from hackathons, builds, and events.',
+    blurb: 'Moments and clips from hackathons, dance floors, and events.',
   },
   {
     id: 'contact',
