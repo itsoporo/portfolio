@@ -21,7 +21,7 @@ export interface SkillGroup {
 
 export interface CourseGroup {
   label: string;
-  courses: { code: string; title: string }[];
+  courses: { code: string; title: string; photo?: string; photoAlt?: string; photoCaption?: string }[];
 }
 
 export interface Credential {
@@ -83,11 +83,24 @@ export const about = {
   skills: [
     {
       label: 'Languages',
-      skills: ['C / C++ (C++23)', 'Python', 'Java', 'Lua', 'C#', 'JavaScript', 'HTML / CSS', 'x86 assembly'],
+      skills: ['C / C++ (C++23)', 'Python', 'Java', 'TypeScript', 'JavaScript', 'Verilog', 'Lua', 'C#', 'HTML / CSS', 'x86 assembly'],
     },
     {
       label: 'Frameworks and platforms',
-      skills: ['ROS 2', 'React', 'Next.js', 'Node.js', 'Linux (Mint, Ubuntu)'],
+      skills: [
+        'ROS 2',
+        'React',
+        'Next.js',
+        'Node.js',
+        'Vite',
+        'Tailwind CSS',
+        'Hono',
+        'Electron',
+        'Cloudflare Workers',
+        'Neon (Postgres)',
+        'Stripe',
+        'Linux (Mint, Ubuntu)',
+      ],
     },
     {
       label: 'Developer tools',
@@ -96,6 +109,7 @@ export const about = {
     {
       label: 'Hardware and CAD',
       skills: [
+        'FPGA (Digilent Zybo)',
         'ESP32',
         'Raspberry Pi',
         'SolidWorks',
@@ -114,7 +128,14 @@ export const about = {
       label: 'Taken',
       courses: [
         { code: 'CSCE 221', title: 'Data Structures and Algorithms' },
-        { code: 'ECEN 248', title: 'Introduction to Digital Systems Design' },
+        {
+          code: 'ECEN 248',
+          title: 'Introduction to Digital Systems Design',
+          photo: 'ecen-248-lab.jpg',
+          photoAlt:
+            'A Digilent Zybo FPGA board on a lab bench, powered and connected by USB and Ethernet cables to a laptop that shows Verilog code, next to a box of jumper wires and headers.',
+          photoCaption: 'ECEN 248 lab: Verilog running on a Digilent Zybo FPGA board.',
+        },
         { code: 'PHYS 207', title: 'Electricity and Magnetism for Engineering and Science' },
         { code: 'PHYS 217', title: 'Experimental Physics Lab III, Electricity and Magnetism' },
       ],

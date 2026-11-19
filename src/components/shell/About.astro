@@ -24,6 +24,20 @@ const alt = `Portrait of ${site.name}, drawn by a grid of rotating panes.`;
 // Certificates are files in src/assets/honors/, named in site.ts.
 const scans = import.meta.glob<{ default: ImageMetadata }>('/src/assets/honors/*.{png,jpg,jpeg,webp}', { eager: true });
 const list: readonly Credential[] = about.credentials;
+const labs = import.meta.glob<{ default: ImageMetadata }>('/src/assets/coursework/*.{png,jpg,jpeg,webp}', { eager: true });
+const coursework = await Promise.all(
+  about.coursework.map(async (group) => ({
+    ...group,
+    courses: await Promise.all(
+      group.courses.map(async (course) => {
+        const lab = 'photo' in course && course.photo ? labs[`/src/assets/coursework/${course.photo}`]?.default : undefined;
+        if ('photo' in course && course.photo && !lab) throw new Error(`site.ts names src/assets/coursework/${course.photo}, which does not exist.`);
+        const full = lab ? await getImage({ src: lab, width: Math.min(lab.width, 1600), format: 'webp', quality: 88 }) : undefined;
+        return { ...course, lab, full };
+      }),
+    ),
+  })),
+);
 const credentials = await Promise.all(
   list.map(async (item) => {
     const scan = item.image ? scans[`/src/assets/honors/${item.image}`]?.default : undefined;
@@ -113,7 +127,7 @@ const credentials = await Promise.all(
         <p class="lcd__cmd" aria-hidden="true"><b>$</b>ls courses/</p>
         <div class="skills courses">
           {
-            about.coursework.map((group) => (
+            coursework.map((group) => (
               <section class="skills__group">
                 <h4>{group.label}</h4>
                 <ul>
@@ -121,6 +135,20 @@ const credentials = await Promise.all(
                     <li class="course">
                       <span class="course__code">{course.code}</span>
                       <span class="course__title">{course.title}</span>
+                      {course.lab && course.full && (
+                        <a
+                          class="course__lab"
+                          href={course.full.src}
+                          data-lightbox-item
+                          data-lightbox-group="labs"
+                          data-w={Math.min(course.lab.width, 1600)}
+                          data-h={Math.round((course.lab.height * Math.min(course.lab.width, 1600)) / course.lab.width)}
+                          data-caption={'photoCaption' in course ? course.photoCaption : undefined}
+                        >
+                          <Image src={course.lab} alt={'photoAlt' in course ? (course.photoAlt ?? '') : ''} width={176} densities={[1, 2]} />
+                          <span class="course__cap">{'photoCaption' in course ? course.photoCaption : 'Lab photo'}</span>
+                        </a>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -367,6 +395,43 @@ const credentials = await Promise.all(
   }
   .course__title {
     color: var(--silk);
+  }
+  /* a lab photo under the course it belongs to */
+  .course__lab {
+    position: relative;
+    z-index: 4; /* above the display's pixel grid */
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin: var(--space-2) 0 var(--space-2);
+    color: var(--silk-2);
+    text-decoration: none;
+    cursor: zoom-in;
+  }
+  .course__lab :global(img) {
+    flex: none;
+    display: block;
+    width: 8rem;
+    height: auto;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px var(--silk-3);
+    transition: filter 0.18s var(--ease);
+  }
+  .course__lab:hover :global(img) {
+    filter: brightness(1.12);
+  }
+  .course__cap {
+    flex: 1 1 9rem;
+    font-size: var(--step--1);
+    line-height: 1.4;
+    text-decoration: underline;
+    text-decoration-color: var(--silk-3);
+    text-underline-offset: 0.16em;
+  }
+  .course__lab:hover .course__cap {
+    text-decoration-color: var(--silk);
   }
 
   /* ---- Certifications and honours ---- */
