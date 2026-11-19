@@ -20,6 +20,10 @@ interface Props {
   group?: string;
 }
 
+/** The narrowest and widest tile shape (width over height) a row will lay out. */
+const MIN_RATIO = 0.8;
+const MAX_RATIO = 2.4;
+
 const { items, rows = 'tall', group = 'gallery' } = Astro.props;
 
 const prepared = await Promise.all(
@@ -28,7 +32,10 @@ const prepared = await Promise.all(
     const height = Math.round((item.src.height * width) / item.src.width);
     const full = await getImage({ src: item.src, width, format: 'webp', quality: 82 });
     const ratio = item.src.width / item.src.height;
-    return { ...item, full, width, height, ratio };
+    // Like a chat app's GIF list: a very tall picture is cropped to a limit,
+    // so it takes a fair share of the row instead of a thin sliver.
+    const shown = Math.min(Math.max(ratio, MIN_RATIO), MAX_RATIO);
+    return { ...item, full, width, height, ratio, shown };
   }),
 );
 ---
@@ -36,7 +43,7 @@ const prepared = await Promise.all(
 <ul class:list={['gallery', `gallery--${rows}`]}>
   {
     prepared.map((item) => (
-      <li class="gallery__item" style={`--ar: ${item.ratio.toFixed(4)}`}>
+      <li class="gallery__item" style={`--ar: ${item.shown.toFixed(4)}`}>
         <a
           class="gallery__link"
           href={item.video ? href(item.video) : item.full.src}
@@ -53,8 +60,9 @@ const prepared = await Promise.all(
             src={item.src}
             alt={item.alt}
             widths={[240, 400, 640, 960]}
-            sizes={`(min-width: 64em) ${Math.round(item.ratio * 300)}px, (min-width: 40em) ${Math.round(item.ratio * 240)}px, ${Math.min(Math.round(item.ratio * 200), 340)}px`}
+            sizes={`(min-width: 64em) ${Math.round(item.shown * 300)}px, (min-width: 40em) ${Math.round(item.shown * 240)}px, ${Math.min(Math.round(item.shown * 200), 340)}px`}
             loading="lazy"
+            style={item.video ? 'object-position: 50% 62%' : undefined}
           />
           {item.video && <span class="gallery__play" aria-hidden="true" />}
         </a>
