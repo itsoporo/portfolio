@@ -89,8 +89,8 @@ const clubs = defineCollection({
     /** Concrete things you did or shipped. Lead with a verb. */
     highlights: z.array(z.string()).default([]),
     link: z.url().optional(),
-    /** A photo from the role, shown under the highlights and opened in the viewer. */
-    photo: z.object({ src: image(), alt: z.string(), caption: z.string().optional() }).optional(),
+    /** Photos from the role, shown under the highlights and opened in the viewer. */
+    photos: z.array(z.object({ src: image(), alt: z.string(), caption: z.string().optional() })).default([]),
   }),
 });
 

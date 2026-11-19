@@ -107,6 +107,30 @@ const credentials = await Promise.all(
       </div>
     </div>
 
+    <div class="about__courses">
+      <h3 class="about__subtitle" data-keepout>Relevant coursework</h3>
+      <div class="skills-panel lcd" data-keepout>
+        <p class="lcd__cmd" aria-hidden="true"><b>$</b>ls courses/</p>
+        <div class="skills courses">
+          {
+            about.coursework.map((group) => (
+              <section class="skills__group">
+                <h4>{group.label}</h4>
+                <ul>
+                  {group.courses.map((course) => (
+                    <li class="course">
+                      <span class="course__code">{course.code}</span>
+                      <span class="course__title">{course.title}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
     {
       credentials.length > 0 && (
         <div class="about__creds">
@@ -326,6 +350,25 @@ const credentials = await Promise.all(
     color: var(--silk);
   }
 
+  /* ---- Coursework ---- */
+  .courses {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  }
+  .course {
+    display: grid;
+    grid-template-columns: 5.2rem minmax(0, 1fr);
+    gap: 0 var(--space-2);
+  }
+  .course__code {
+    font-family: var(--font-silk);
+    font-size: var(--step--1);
+    font-stretch: 87.5%;
+    color: var(--amber);
+  }
+  .course__title {
+    color: var(--silk);
+  }
+
   /* ---- Certifications and honours ---- */
   .creds-panel {
     margin-top: var(--space-4);
@@ -421,6 +464,7 @@ const credentials = await Promise.all(
       justify-self: end;
     }
     .about__skills,
+    .about__courses,
     .about__creds {
       grid-column: 1 / -1;
     }

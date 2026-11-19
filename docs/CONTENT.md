@@ -170,13 +170,13 @@ Leave out `end` for a role you still hold. Wrap a figure in two asterisks
 (`a class of **97 students**`) to set it bold; those are what a reader scans
 for.
 
-A role can carry one photo, shown under its highlights and opened in the viewer:
+A role can carry photos, shown under its highlights and opened in the viewer:
 
 ```md
-photo:
-  src: ../../assets/roles/big-event-garage.jpg
-  alt: What the photo shows.
-  caption: Optional line printed under it.
+photos:
+  - src: ../../assets/roles/big-event-garage.jpg
+    alt: What the photo shows.
+    caption: Optional line printed under it.
 ```
 
 ## Photos: `src/photos/`
@@ -248,3 +248,7 @@ address is the default `site` in `astro.config.mjs`, which is what the sitemap,
 canonical links and share previews use.
 
 To move to a different domain, change it in those two places and push.
+
+## Relevant coursework
+
+`about.coursework` in `src/site.ts` lists courses under "Taken" and "Planned". When you finish a course, move its line from Planned to Taken.

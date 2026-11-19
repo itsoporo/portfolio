@@ -19,6 +19,11 @@ export interface SkillGroup {
   skills: string[];
 }
 
+export interface CourseGroup {
+  label: string;
+  courses: { code: string; title: string }[];
+}
+
 export interface Credential {
   /** The certification or honour, as it is officially called. */
   name: string;
@@ -103,6 +108,26 @@ export const about = {
       ],
     },
   ] satisfies SkillGroup[],
+  /** Relevant coursework: what is done, and what is planned. Titles are from the Texas A&M catalog. */
+  coursework: [
+    {
+      label: 'Taken',
+      courses: [
+        { code: 'CSCE 221', title: 'Data Structures and Algorithms' },
+        { code: 'ECEN 248', title: 'Introduction to Digital Systems Design' },
+        { code: 'PHYS 207', title: 'Electricity and Magnetism for Engineering and Science' },
+        { code: 'PHYS 217', title: 'Experimental Physics Lab III, Electricity and Magnetism' },
+      ],
+    },
+    {
+      label: 'Planned',
+      courses: [
+        { code: 'ECEN 214', title: 'Electrical Circuit Theory' },
+        { code: 'ECEN 350', title: 'Computer Architecture and Design' },
+        { code: 'CSCE 313', title: 'Introduction to Computer Systems' },
+      ],
+    },
+  ] satisfies CourseGroup[],
   /** Certifications and honours, in the order they are shown. Only ones you hold. */
   credentials: [
     { name: 'Certified SolidWorks Associate (CSWA)', issuer: 'Dassault Systèmes', kind: 'certification' },

@@ -26,10 +26,12 @@ const { entry, n, designator } = Astro.props;
 const d = entry.data;
 const KIND = { work: 'Work', club: 'Club', volunteer: 'Volunteer' } as const;
 const oneOff = d.end === d.start;
-const photo = d.photo;
-const photoFull = photo
-  ? await getImage({ src: photo.src, width: Math.min(photo.src.width, FULL_WIDTH), format: 'webp', quality: 82 })
-  : undefined;
+const photos = await Promise.all(
+  d.photos.map(async (photo) => ({
+    ...photo,
+    full: await getImage({ src: photo.src, width: Math.min(photo.src.width, FULL_WIDTH), format: 'webp', quality: 82 }),
+  })),
+);
 
 /** Split "a **b** c" into plain and emphasised runs. */
 function runs(text: string): { text: string; strong: boolean }[] {
@@ -83,21 +85,27 @@ function runs(text: string): { text: string; strong: boolean }[] {
       )
     }
     {
-      photo && photoFull && (
-        <figure class="role__photo">
-          <a
-            href={photoFull.src}
-            data-lightbox-item
-            data-lightbox-group="roles"
-            data-w={photoFull.options.width}
-            data-h={photoFull.options.height}
-            data-caption={photo.caption}
-            data-label={designator}
-          >
-            <Image src={photo.src} alt={photo.alt} widths={[400, 640, 900]} sizes="(min-width: 46em) 30rem, 90vw" loading="lazy" />
-          </a>
-          {photo.caption && <figcaption>{photo.caption}</figcaption>}
-        </figure>
+      photos.length > 0 && (
+        <ul class="role__photos">
+          {photos.map((photo) => (
+            <li>
+              <figure class="role__photo">
+                <a
+                  href={photo.full.src}
+                  data-lightbox-item
+                  data-lightbox-group={`role-${entry.id}`}
+                  data-w={photo.full.options.width}
+                  data-h={photo.full.options.height}
+                  data-caption={photo.caption}
+                  data-label={designator}
+                >
+                  <Image src={photo.src} alt={photo.alt} widths={[400, 640, 900]} sizes="(min-width: 46em) 30rem, 90vw" loading="lazy" />
+                </a>
+                {photo.caption && <figcaption>{photo.caption}</figcaption>}
+              </figure>
+            </li>
+          ))}
+        </ul>
       )
     }
   </article>
@@ -238,14 +246,29 @@ function runs(text: string): { text: string; strong: boolean }[] {
   }
 
   /* above the display's pixel grid, which would otherwise screen the photo */
+  .role__photos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .role__photos li {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
   .role__photo {
     position: relative;
     z-index: 4;
     margin: 0;
-    max-width: 30rem;
+    height: 100%;
   }
   .role__photo a {
     display: block;
+    width: fit-content;
+    max-width: 100%;
     overflow: hidden;
     border-radius: 2px;
     box-shadow:
@@ -255,14 +278,17 @@ function runs(text: string): { text: string; strong: boolean }[] {
   }
   .role__photo :global(img) {
     display: block;
-    width: 100%;
-    height: auto;
+    width: auto;
+    max-width: 100%;
+    height: 18rem;
+    object-fit: cover;
     transition: filter 0.18s var(--ease);
   }
   .role__photo a:hover :global(img) {
     filter: brightness(1.08) contrast(1.03);
   }
   .role__photo figcaption {
+    max-width: 20rem;
     margin-top: var(--space-2);
     font-size: var(--step--1);
     line-height: 1.45;
