@@ -143,6 +143,14 @@ export const about = {
       imageAlt:
         "The Dean's Honor Roll certificate from the College of Engineering at Texas A&M University, recognizing Axel Garcia for outstanding academic achievement in the Spring 2026 semester.",
     },
+    {
+      name: 'Most Improved Award',
+      issuer: 'Freestyle Underground Street Dancers',
+      when: 'May 2026',
+      kind: 'honor',
+      image: 'fusd-most-improved-2026.jpg',
+      imageAlt: 'Axel holding the Most Improved Award certificate from Freestyle Underground Street Dancers, next to a fellow member.',
+    },
   ] satisfies Credential[],
 } as const;
 
